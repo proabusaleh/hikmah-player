@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const manager = fs.readFileSync('src/components/video/SubtitleManager.tsx', 'utf8');
-const service = fs.readFileSync('src/services/video/subtitleTracks.ts', 'utf8');
+const service = fs.readFileSync('services/video/subtitleTracks.ts', 'utf8');
 const checks = [
   ['Subtitle track search', manager.includes('Search tracks or language') && manager.includes('filteredTracks')],
   ['Rename dialog', manager.includes('Rename subtitle') && manager.includes('saveTrackName')],

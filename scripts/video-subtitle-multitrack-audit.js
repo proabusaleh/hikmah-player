@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-const service = read('src/services/video/subtitleTracks.ts');
+const service = read('services/video/subtitleTracks.ts');
 const manager = read('src/components/video/SubtitleManager.tsx');
 const settings = read('src/components/video/ExternalSubtitleSettings.tsx');
 const sheet = read('src/components/video/PlayerSettingsSheet.tsx');

@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.resolve(__dirname, '..');
-const service = fs.readFileSync(path.join(root, 'src/services/video/subtitleDiscovery.ts'), 'utf8');
+const service = fs.readFileSync(path.join(root, 'services/video/subtitleDiscovery.ts'), 'utf8');
 const settings = fs.readFileSync(path.join(root, 'src/components/video/ExternalSubtitleSettings.tsx'), 'utf8');
 const checks = [
   ['Bangla language aliases', /bangla.*bengali|bengali.*bangla/.test(service)],

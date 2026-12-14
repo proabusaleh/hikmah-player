@@ -1,5 +1,5 @@
 const fs = require('fs');
-const service = fs.readFileSync('src/services/video/subtitleSmartTools.ts', 'utf8');
+const service = fs.readFileSync('services/video/subtitleSmartTools.ts', 'utf8');
 const ui = fs.readFileSync('src/components/video/ExternalSubtitleSettings.tsx', 'utf8');
 const checks = [
   ['Single-anchor offset estimator exists', /estimateSubtitleOffset/.test(service)],
