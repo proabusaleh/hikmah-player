@@ -6,7 +6,7 @@ Provide a repeatable pre-release checklist and a dependency-free static readines
 ## Added
 - `scripts/release-readiness-check.js`: checks core package scripts, lockfile, Expo config, Android/iOS identifiers, background playback configuration, critical icon assets, CI workflow, playback regression tests, privacy policy, and deployment checklist.
 - `npm run check:release`: runs the static release gate and exits non-zero if any required static check fails.
-- `PHASE_42_DEVICE_QA_CHECKLIST.md`: manual runtime verification matrix for audio focus, lock screen, queue completion, resume, permissions, offline playback, and release build.
+- `docs/phase-history/PHASE_42_DEVICE_QA_CHECKLIST.md`: manual runtime verification matrix for audio focus, lock screen, queue completion, resume, permissions, offline playback, and release build.
 
 ## Run
 ```bash

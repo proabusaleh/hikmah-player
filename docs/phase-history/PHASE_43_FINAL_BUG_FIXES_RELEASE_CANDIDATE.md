@@ -25,7 +25,7 @@ After all checks pass and EAS credentials/project access are configured:
 ```bash
 npx eas-cli@latest build --profile preview --platform android
 ```
-Install the resulting APK on a clean physical device and complete `PHASE_42_DEVICE_QA_CHECKLIST.md`. Do not use a successful static preflight as a substitute for build/test results.
+Install the resulting APK on a clean physical device and complete `docs/phase-history/PHASE_42_DEVICE_QA_CHECKLIST.md`. Do not use a successful static preflight as a substitute for build/test results.
 
 ## Release gate
 A release candidate is not approved until CI is green, the preview build installs, playback/lock-screen/audio-interruption QA is recorded, privacy/store disclosures are reviewed, and known issues are documented. No production submission was made as part of this phase.

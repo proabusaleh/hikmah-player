@@ -28,7 +28,7 @@ See `QUALITY_HARDENING.md` for the detailed changes and remaining device-validat
 ## Phase 9 — Native audio effects
 - Added an Android Expo local module backed by `android.media.audiofx.Equalizer` and `BassBoost`.
 - Added a JavaScript bridge with capability detection, input validation, and graceful unsupported-build fallback.
-- Important: the current `expo-audio` player does not expose its Android audio session ID, so effects are not yet wired into normal playback. See `PHASE_9_NATIVE_AUDIO_EFFECTS.md` before representing effects as active.
+- Important: the current `expo-audio` player does not expose its Android audio session ID, so effects are not yet wired into normal playback. See `docs/phase-history/PHASE_9_NATIVE_AUDIO_EFFECTS.md` before representing effects as active.
 - Native Android build and physical-device validation remain outstanding.
 
 ## Phase 11 — Audio effects integration diagnostics
@@ -37,7 +37,7 @@ Added `services/audio/audioEffectsDiagnostics.ts` and connected Settings to its 
 ## Phase 12 — Native Player Session Bridge
 - Added isolated Android `MediaPlayer` Expo module and a typed TypeScript bridge exposing the real session ID.
 - This is not yet wired into the app's existing `expo-audio` playback service; existing EQ/Bass Boost therefore remain inactive for normal playback.
-- See `PHASE_12_NATIVE_PLAYER_SESSION_BRIDGE.md` for build steps and known limitations.
+- See `docs/phase-history/PHASE_12_NATIVE_PLAYER_SESSION_BRIDGE.md` for build steps and known limitations.
 
 ## Phase 13 — Native playback/effects coordinator
 - Added an opt-in coordinator to apply effects against the real audio session returned by the Phase 12 native MediaPlayer bridge.
@@ -57,7 +57,7 @@ Added `services/audio/audioEffectsDiagnostics.ts` and connected Settings to its 
 
 ## Phase 16 — Background playback/media controls readiness
 - Added `services/playback/mediaSessionCoordinator.ts` for native player transport action routing and status subscriptions.
-- Added `PHASE_16_BACKGROUND_PLAYBACK_MEDIA_CONTROLS.md` documenting implementation boundaries and required MediaSession/foreground-service work.
+- Added `docs/phase-history/PHASE_16_BACKGROUND_PLAYBACK_MEDIA_CONTROLS.md` documenting implementation boundaries and required MediaSession/foreground-service work.
 - Note: this is coordination readiness, not a finished foreground service or system lock-screen media notification. The primary `expo-audio` path is not automatically switched to the native player.
 
 ## Phase 17 — MediaSession Contract
@@ -68,12 +68,12 @@ Added `services/audio/audioEffectsDiagnostics.ts` and connected Settings to its 
 ## Phase 18 — Android MediaSession
 - Added framework MediaSession metadata/state and a media-style notification to the opt-in native player module.
 - Added typed bridge methods and a `mediaSessionAction` event for transport controls.
-- Foreground service and automatic integration with the app's `expo-audio` playback remain outstanding; see `PHASE_18_ANDROID_MEDIA_SESSION.md`.
+- Foreground service and automatic integration with the app's `expo-audio` playback remain outstanding; see `docs/phase-history/PHASE_18_ANDROID_MEDIA_SESSION.md`.
 
 ## Phase 19 — Foreground service path
 - Added `HikmahPlaybackService` for opt-in service-owned audio playback with a media notification and framework MediaSession.
 - Added `startNativeForegroundPlayback` and `sendNativeForegroundPlaybackCommand` bridge methods.
-- This service uses a separate MediaPlayer; it is not yet wired to the app's existing expo-audio queue/UI. See `PHASE_19_FOREGROUND_SERVICE.md`.
+- This service uses a separate MediaPlayer; it is not yet wired to the app's existing expo-audio queue/UI. See `docs/phase-history/PHASE_19_FOREGROUND_SERVICE.md`.
 
 ## Phase 20 — Playback UI Adapter
 - Added an opt-in typed adapter for the Android foreground-service engine.
@@ -98,7 +98,7 @@ Added `services/audio/audioEffectsDiagnostics.ts` and connected Settings to its 
 - Added opt-in `playbackEngine` routing to the shared Zustand player store; `expo-audio` remains the default.
 - Routed common playback controls and queue navigation to the foreground-service adapter when selected, with native status/progress subscription.
 - Foreground service supports audio-only queues. Playback speed, volume and mute are explicitly unsupported in this engine for now.
-- See `PHASE_23_MAIN_PLAYER_STORE_INTEGRATION.md` for API usage and limitations.
+- See `docs/phase-history/PHASE_23_MAIN_PLAYER_STORE_INTEGRATION.md` for API usage and limitations.
 
 
 ## Phase 24 — Playback reliability
@@ -109,7 +109,7 @@ Added `services/audio/audioEffectsDiagnostics.ts` and connected Settings to its 
 
 ## Phase 25 — Playback Integration Testing
 - Added `__tests__/integration/playbackEngineIntegration.test.ts` for engine routing, video-queue rejection, pause routing, and native cleanup on engine switch.
-- Added `PHASE_25_PLAYBACK_INTEGRATION_TESTING.md` with automated commands, Android device checklist, acceptance criteria, and explicit unverified items.
+- Added `docs/phase-history/PHASE_25_PLAYBACK_INTEGRATION_TESTING.md` with automated commands, Android device checklist, acceptance criteria, and explicit unverified items.
 - Automated tests and native builds were not run in this environment because dependencies are not installed.
 
 
@@ -123,24 +123,24 @@ Added `services/audio/audioEffectsDiagnostics.ts` and connected Settings to its 
 ## Phase 27 — Playback Diagnostics & Regression Tests
 - Added bounded, privacy-conscious in-memory playback diagnostics and unit tests for retention, summaries, timestamps, and sensitive-field filtering.
 - Diagnostics are currently an opt-in utility, not yet wired into all engine transitions and not uploaded or persisted.
-- See `PHASE_27_PLAYBACK_DIAGNOSTICS_REGRESSION_TESTS.md` for verification commands and limitations.
+- See `docs/phase-history/PHASE_27_PLAYBACK_DIAGNOSTICS_REGRESSION_TESTS.md` for verification commands and limitations.
 
 ## Phase 28 — Playback Diagnostics Integration
 - Added privacy-conscious diagnostic event hooks to the player store, expo-audio events, and Android foreground playback adapter/status sync.
 - Added reusable QA panel at `src/components/player/PlaybackDiagnosticsPanel.tsx` with counts, event list, refresh, and clear.
 - Added regression coverage for sanitized store status diagnostics.
-- See `PHASE_28_PLAYBACK_DIAGNOSTICS_INTEGRATION.md` for local commands and device QA. Automated tests and TypeScript checks were not executed in this environment.
+- See `docs/phase-history/PHASE_28_PLAYBACK_DIAGNOSTICS_INTEGRATION.md` for local commands and device QA.
 
 ## Phase 29 — Playback Settings & Diagnostics Access
 - Gated the playback diagnostics panel behind `__DEV__` in Settings.
 - Added user-initiated sanitized JSON report sharing through the native share sheet.
-- Added `PHASE_29_PLAYBACK_SETTINGS_DIAGNOSTICS_ACCESS.md` with privacy notes and QA checklist.
+- Added `docs/phase-history/PHASE_29_PLAYBACK_SETTINGS_DIAGNOSTICS_ACCESS.md` with privacy notes and QA checklist.
 - Jest, TypeScript, lint, and physical-device validation remain pending until dependencies/device are available.
 
 ## Phase 30 — Playback stability and recovery
 - Added explicit playback retry behavior with guarded skip cases and sanitized diagnostics.
 - Serialized overlapping play/pause transport requests and invalidated pending track loads on stop.
-- Added regression tests and `PHASE_30_PLAYBACK_STABILITY_RECOVERY.md` QA notes.
+- Added regression tests and `docs/phase-history/PHASE_30_PLAYBACK_STABILITY_RECOVERY.md` QA notes.
 
 ## Phase 31 — Audio Focus & Interruption Recovery
 
@@ -148,31 +148,31 @@ Added `services/audio/audioEffectsDiagnostics.ts` and connected Settings to its 
 - Native foreground-service status is reflected into the store only when that playback engine is active; headphones-disconnected and focus-loss reasons are handled as paused states.
 - Audio focus diagnostics exclude track metadata and media paths.
 - Native focus/resume remains owned by the Android module to avoid duplicate transport commands from JavaScript.
-- See `PHASE_31_AUDIO_FOCUS_INTERRUPTION_RECOVERY.md` for device QA and known limitations.
+- See `docs/phase-history/PHASE_31_AUDIO_FOCUS_INTERRUPTION_RECOVERY.md` for device QA and known limitations.
 
 ## Phase 32 — Playback engine synchronization
 
 - Guarded foreground-service status subscriptions with a generation token to reject late events after engine switches.
 - Ignored native status snapshots whose URI does not match the selected track, with privacy-safe diagnostics.
 - Preserved audio-focus/native-status lifecycle subscriptions across device orientation changes.
-- See `PHASE_32_PLAYBACK_ENGINE_UNIFICATION_STATE_SYNC.md` for QA steps and known limitations.
+- See `docs/phase-history/PHASE_32_PLAYBACK_ENGINE_UNIFICATION_STATE_SYNC.md` for QA steps and known limitations.
 
 ## Phase 33 — Playback Position Persistence & Resume
 - Added versioned persisted playback session snapshots and safe cold-start restoration.
 - Restored sessions remain paused until the user explicitly resumes; the saved position is sought after the selected track reloads.
 - Root layout debounces persistence writes and flushes on app background/unmount.
-- See `PHASE_33_PLAYBACK_POSITION_PERSISTENCE_RESUME.md` for manual QA.
+- See `docs/phase-history/PHASE_33_PLAYBACK_POSITION_PERSISTENCE_RESUME.md` for manual QA.
 
 ## Phase 34 — Smart Queue Persistence & Recovery
 - Hardened queue start-index validation and queue-removal bounds checks.
 - Current-track selection is resolved by stable media ID after queue reordering/removal.
 - Added regression cases for invalid indexes and preserving the selected track after removing an earlier row.
-- See `PHASE_34_SMART_QUEUE_PERSISTENCE_RECOVERY.md` for QA steps and validation limits.
+- See `docs/phase-history/PHASE_34_SMART_QUEUE_PERSISTENCE_RECOVERY.md` for QA steps and validation limits.
 
 ## Phase 35 — Queue UX & Playback History
 - Added a confirmation-protected clear-history action in Library → Recent.
 - Clearing history resets `lastPlayed` only; it does not delete media or reset play counts.
-- See `PHASE_35_QUEUE_UX_PLAYBACK_HISTORY.md` for manual QA.
+- See `docs/phase-history/PHASE_35_QUEUE_UX_PLAYBACK_HISTORY.md` for manual QA.
 
 ## Phase 36 — Queue Management & Advanced Playback Controls
 - Added a Play Next queue action and store operation that preserves current-track identity during queue mutation.
@@ -189,7 +189,7 @@ Added `services/audio/audioEffectsDiagnostics.ts` and connected Settings to its 
 ## Phase 38 — Smart Auto-Advance & End-of-Track Handling
 - Added a per-track completion guard in `useAudioPlayback` to ignore duplicate `trackEnd` callbacks until playback begins again.
 - Queue-end now records a diagnostic event and leaves the player in a clean stopped state with progress reset and no stale playback error.
-- Manual device checks and automated suites remain outstanding; see `PHASE_38_SMART_AUTO_ADVANCE_END_OF_TRACK.md`.
+- Manual device checks and automated suites remain outstanding; see `docs/phase-history/PHASE_38_SMART_AUTO_ADVANCE_END_OF_TRACK.md`.
 
 ## Phase 39 — Playback reliability regression protection
 - Extracted duplicate track-end suppression into `TrackCompletionGuard`, used by the audio playback hook.

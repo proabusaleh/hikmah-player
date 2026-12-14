@@ -11,7 +11,7 @@ const checks = [
   ['Player defines speed presets', 'src/app/player/index.tsx', /SPEED_OPTIONS\s*=\s*\[0\.5,\s*0\.75[\s\S]*?2\.0\]/],
   ['Player store implements speed changes', 'store/usePlayerStore.ts', /setPlaybackSpeed:\s*async\s*\(speed\)/],
   ['Player session persists playback speed', 'store/usePlayerStore.ts', /playbackSpeed:\s*state\.playbackSpeed/],
-  ['Phase 49 acceptance checklist exists', 'PHASE_49_MODERN_FEATURE_AUDIT.md', /Device acceptance checklist/],
+  ['README documents feature audit status', 'README.md', /Phase 49 audit status/],
 ];
 let failed = 0;
 for (const [name, file, pattern] of checks) {

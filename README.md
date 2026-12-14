@@ -24,7 +24,7 @@ Hikmah Player plays the audio and video **already on the user's device** — rec
 - Rename and replace saved SRT/VTT tracks, with validation and a 5 MB import limit.
 - Preview the first eight cues before loading a track.
 - Preserve per-track timing offsets and retain embedded-track selection.
-- Run `npm run check:video-subtitle-pro` for a static source audit; native build and device testing remain separate release requirements. See `PHASE_62_SUBTITLE_PRO_UI_TRACK_MANAGEMENT.md`.
+- Run `npm run check:video-subtitle-pro` for a static source audit; native build and device testing remain separate release requirements.
 
 ## Phase 63 — Subtitle Playback Controls & Source Switching
 
@@ -56,7 +56,7 @@ This list separates capabilities described in the current project from ideas for
 - Mini-player across tabs: present in source; real-device acceptance testing still required.
 - Playback speed presets: present in source (0.5×–2.0×); real-device and queue-progression testing still required.
 - Sleep timer: basic duration timer present; fade-out and end-of-track modes remain future work.
-- Run `npm run check:features` for a static source-presence audit. This does not replace Jest, lint, a native build, or device QA. See `PHASE_49_MODERN_FEATURE_AUDIT.md` for the checklist.
+- Run `npm run check:features` for a static source-presence audit. This does not replace Jest, lint, a native build, or device QA.
 
 ### Modern features to consider for future releases
 
@@ -234,12 +234,12 @@ Tests live in `__tests__/` and are split into `services`, `store`, `utils`, `hoo
 Private project. All rights reserved.
 
 ## Custom branded artwork (Phase 45)
-Hikmah Player custom artwork is stored in `assets/icons/icon.png` and `assets/images/`. The generated banner and portrait splash concept assets are `hikmah-splash-banner.png` and `hikmah-splash-screen.png`. See `PHASE_45_CUSTOM_BRANDED_ASSETS.md` for details and asset usage notes.
+Hikmah Player custom artwork is stored in `assets/icons/icon.png` and `assets/images/`. The generated banner and portrait splash concept assets are `hikmah-splash-banner.png` and `hikmah-splash-screen.png`.
 
 
 ## Phase 46 — Separate branded assets
 
-Hikmah Player now includes individually generated brand assets (app/adaptive/notification icons, splash artwork, onboarding illustrations, and tab icons). See `PHASE_46_SEPARATE_BRANDED_ASSETS_INTEGRATION.md` for the file map and verification steps.
+Hikmah Player now includes individually generated brand assets (app/adaptive/notification icons, splash artwork, onboarding illustrations, and tab icons).
 
 
 ## Clean project guide (Phase 47)
@@ -300,7 +300,7 @@ npx tsc --noEmit
 npx expo-doctor
 ```
 
-The static checks (`check:release` and `check:rc`) do not replace Jest, lint, type checking, an EAS build, or physical-device testing. Record hands-on results using `PHASE_42_DEVICE_QA_CHECKLIST.md` and the Phase 44 device validation guide. A build or test should only be reported as passed after it has actually run successfully.
+The static checks (`check:release` and `check:rc`) do not replace Jest, lint, type checking, an EAS build, or physical-device testing. Record hands-on results using `docs/phase-history/PHASE_42_DEVICE_QA_CHECKLIST.md` and `docs/phase-history/PHASE_44_ANDROID_RELEASE_CANDIDATE_DEVICE_VALIDATION.md`. A build or test should only be reported as passed after it has actually run successfully.
 
 ### 5. Branded assets
 
@@ -345,7 +345,7 @@ The video player has been refined toward the supplied full-screen reference:
 ### Phase 51 — Video thumbnail playlist
 - Full-screen video route supports an optional validated video queue and a horizontal `UP NEXT` thumbnail strip.
 - Selecting a thumbnail opens that video while preserving the queue; the active item is highlighted.
-- Queue entries may include `id`, `title`, `url`, and optional `thumbnailUrl` fields. See `PHASE_51_VIDEO_THUMBNAIL_PLAYLIST.md`.
+- Queue entries may include `id`, `title`, `url`, and optional `thumbnailUrl` fields.
 - Run `npm run check:video-playlist` for the static playlist integration audit.
 
 ### Video playback queue (Phase 52)
@@ -360,7 +360,7 @@ The video player supports double-tap 10-second seeking, horizontal seek scrubbin
 - Three video display modes: Fit, Crop, and Stretch.
 - Bottom-toolbar mode label and one-tap cycling between display modes.
 - Pinch gestures map to Crop (pinch out) and Fit (pinch in).
-- See `PHASE_54_ADVANCED_VIDEO_DISPLAY.md` and run `npm run check:video-display`.
+- Run `npm run check:video-display`.
 
 ## Phase 57 — Advanced Subtitle Experience
 
@@ -368,7 +368,7 @@ Subtitle controls now include text color presets, background opacity, vertical p
 
 ### Phase 58 — Subtitle File Picker & Library
 
-Phase 58 adds local `.srt` / `.vtt` file import through Expo Document Picker, UTF-8 reading, a 5 MB safety limit, per-video subtitle persistence, and a five-item recent import history. Manual paste and subtitle appearance controls remain available. See `PHASE_58_SUBTITLE_FILE_PICKER_LIBRARY.md` for Android rebuild steps.
+Subtitle import supports local `.srt` / `.vtt` files through Expo Document Picker, UTF-8 reading, a 5 MB safety limit, per-video persistence, and a five-item recent import history. Manual paste and appearance controls remain available. Rebuild the native app after adding native dependencies.
 
 Run `npm run check:video-subtitle-library` for the static import audit. After extracting, run `npx expo install expo-document-picker` to align the native package and lockfile with the installed Expo SDK, then rebuild the Android app.
 
@@ -377,15 +377,14 @@ Run `npm run check:video-subtitle-library` for the static import audit. After ex
 - Added Bangla, English, and Arabic language detection using filename tags and Unicode script ranges.
 - Shows detected language beside the currently imported external subtitle.
 - Run `npm run check:video-subtitle-discovery` for the static source audit.
-- See `PHASE_59_SMART_SUBTITLE_MATCHING_LANGUAGE_SUPPORT.md` for behavior and limitations.
 
 ## Phase 60 — Advanced Subtitle Manager
 
-Player Settings → Tracks now includes a local subtitle library. It lists saved SRT/VTT records, detected language and cue counts, lets users load a saved subtitle into the active player, and supports confirmed deletion. Run `npm run check:video-subtitle-manager` for the static feature audit. See `PHASE_60_ADVANCED_SUBTITLE_MANAGER.md` for details and limitations.
+Player Settings → Tracks now includes a local subtitle library. It lists saved SRT/VTT records, detected language and cue counts, lets users load a saved subtitle into the active player, and supports confirmed deletion. Run `npm run check:video-subtitle-manager` for the static feature audit.
 
 ## Phase 61 — Subtitle Pro & Multi-Track System
 
-Phase 61 adds per-video multi-subtitle tracks with language metadata, independent saved timing offsets, track switching, and confirmed deletion. Existing Phase 60 library and legacy subtitle entries remain supported. See `PHASE_61_SUBTITLE_PRO_MULTI_TRACK_SYSTEM.md` for details and audit commands.
+Per-video multi-subtitle tracks include language metadata, independent saved timing offsets, track switching, and confirmed deletion. The local subtitle library and legacy subtitle entries remain supported.
 
 ### Phase 64 — Advanced Subtitle Experience
 
@@ -397,4 +396,4 @@ Phase 64 adds font family/weight controls, optional outline and background box, 
 - Conservative cleanup and SRT serialization for corrected cues.
 - These are private, deterministic on-device smart-assist tools; no cloud AI model, translation, or speech recognition is claimed.
 - Run `npm run check:video-subtitle-smart-tools` for the Phase 65 source audit.
-- See `PHASE_65_SMART_SUBTITLE_SYNC_AI_TOOLS.md` for usage and limitations.
+- See `MASTER_RECOVERY_PHASE65_INTEGRATION.md` for integration notes and limitations.

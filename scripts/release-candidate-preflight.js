@@ -29,9 +29,9 @@ if (eas) {
   check('Preview profile creates installable Android APK', eas.build?.preview?.android?.buildType === 'apk', eas.build?.preview?.android?.buildType || 'Expected apk');
 }
 for (const file of [
-  '.gitignore', 'scripts/release-readiness-check.js', 'scripts/release-candidate-preflight.js', 'scripts/device-qa-report.js', 'scripts/modern-feature-audit.js', 'PHASE_49_MODERN_FEATURE_AUDIT.md',
-  'docs/PHASE_44_DEVICE_QA_REPORT_TEMPLATE.json', 'PHASE_44_ANDROID_RELEASE_CANDIDATE_DEVICE_VALIDATION.md',
-  'PHASE_42_DEVICE_QA_CHECKLIST.md', 'PRIVACY_POLICY.md', 'DEPLOYMENT_CHECKLIST.md',
+  '.gitignore', 'scripts/release-readiness-check.js', 'scripts/release-candidate-preflight.js', 'scripts/device-qa-report.js', 'scripts/modern-feature-audit.js',
+  'docs/PHASE_44_DEVICE_QA_REPORT_TEMPLATE.json', 'docs/phase-history/PHASE_44_ANDROID_RELEASE_CANDIDATE_DEVICE_VALIDATION.md',
+  'docs/phase-history/PHASE_42_DEVICE_QA_CHECKLIST.md', 'PRIVACY_POLICY.md', 'DEPLOYMENT_CHECKLIST.md',
   '__tests__/integration/playbackQueueCompletion.test.ts',
   '__tests__/integration/playbackEngineIntegration.test.ts',
   '__tests__/services/trackCompletionGuard.test.ts', '.github/workflows/ci.yml',
