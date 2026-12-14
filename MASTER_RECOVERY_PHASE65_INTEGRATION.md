@@ -4,7 +4,7 @@ This project was rebuilt using the user-provided `hikmah-player-master.zip` as t
 
 ## Integration summary
 
-- Original Master project files retained, including Master-only configuration and the bundled `hikmah-player.zip` archive.
+- Original Master project files retained, including Master-only configuration.
 - Phase 65 source, components, services, scripts, tests, docs, native modules, and CI files merged into the project.
 - Existing original Master assets were not overwritten by smaller Phase 65 image variants.
 - Phase 65 subtitle sync and subtitle smart-tools implementation is included.
