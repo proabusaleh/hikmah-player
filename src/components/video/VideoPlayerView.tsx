@@ -1,8 +1,9 @@
 import * as Brightness from 'expo-brightness';
 import { useRouter } from 'expo-router';
+import { VideoBookmarksSheet } from '@/components/video/VideoBookmarksSheet';
 import { VideoView } from 'expo-video';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Platform, StyleSheet, View, Text } from 'react-native';
 
 import { BottomControls } from '@/components/video/BottomControls';
 import { CenterControls } from '@/components/video/CenterControls';
@@ -16,15 +17,18 @@ import { usePlatformVideoEngine } from '@/hooks/usePlatformVideoEngine';
 import { clamp } from '@/services/video/videoEngine';
 import { useSettingsStore } from '@/store/useSettingsStore';
 import { formatTime } from '@/utils/formatters';
+import { getActiveSubtitle, type SubtitleCue } from '../../../services/video/externalSubtitles';
 
 interface VideoPlayerViewProps {
   title: string;
   videoUrl: string;
   thumbnailUrl?: string;
   initialTime?: number;
+  mediaId?: string;
+  onPlaybackEnd?: () => void;
 }
 
-export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({ title, videoUrl, initialTime = 0 }) => {
+export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({ title, videoUrl, initialTime = 0, mediaId, onPlaybackEnd }) => {
   const router = useRouter();
   const videoRef = useRef<VideoView>(null);
   const webVideoRef = useRef<{ play: () => void; pause: () => void; seekTo: (time: number) => void } | null>(null);
@@ -35,8 +39,23 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({ title, videoUr
   const [isFullscreenVideo, setIsFullscreenVideo] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  const [bookmarksVisible, setBookmarksVisible] = useState(false);
+  const [externalSubtitleCues, setExternalSubtitleCues] = useState<SubtitleCue[]>([]);
+  const [activeSubtitleName, setActiveSubtitleName] = useState('');
+  const [subtitlesEnabled, setSubtitlesEnabled] = useState(true);
+  const [subtitleDelayMs, setSubtitleDelayMs] = useState(0);
+  const [subtitleFontSize, setSubtitleFontSize] = useState(20);
+  const [subtitleTextColor, setSubtitleTextColor] = useState('#FFFFFF');
+  const [subtitleBackgroundOpacity, setSubtitleBackgroundOpacity] = useState(0.78);
+  const [subtitleVerticalOffset, setSubtitleVerticalOffset] = useState(82);
+  const [subtitleFontFamily, setSubtitleFontFamily] = useState<'system' | 'serif' | 'rounded' | 'mono'>('system');
+  const [subtitleFontWeight, setSubtitleFontWeight] = useState<'500' | '600' | '700' | '800'>('700');
+  const [subtitleOutline, setSubtitleOutline] = useState(true);
+  const [subtitleBackgroundEnabled, setSubtitleBackgroundEnabled] = useState(true);
   const [isLocked, setIsLocked] = useState(false);
+  const [videoFit, setVideoFit] = useState<'contain' | 'cover' | 'fill'>('contain');
   const hasAppliedInitialTimeRef = useRef(false);
+  const didHandleEndRef = useRef(false);
   const settingsPlaybackSpeed = useSettingsStore((s) => s.playbackSpeed);
   const settingsQuality = useSettingsStore((s) => s.quality);
 
@@ -53,6 +72,8 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({ title, videoUr
     side: 'left' | 'right' | null;
   } | null>(null);
   const brightnessRef = useRef(1);
+  const preLongPressRateRef = useRef<number | null>(null);
+  const pinchFitRef = useRef<'contain' | 'cover' | 'fill'>('contain');
   const initialBrightnessRef = useRef<number | null>(null);
 
   const {
@@ -101,6 +122,16 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({ title, videoUr
       if (indicatorTimerRef.current) clearTimeout(indicatorTimerRef.current);
     };
   }, []);
+
+  // Advance once when playback reaches the natural end. Seeking back from
+  // the end rearms the guard; pausing earlier never advances the queue.
+  useEffect(() => {
+    if (duration > 0 && position < duration - 1.25) didHandleEndRef.current = false;
+    if (onPlaybackEnd && duration > 0 && position >= duration - 0.35 && !isPlaying && !didHandleEndRef.current) {
+      didHandleEndRef.current = true;
+      onPlaybackEnd();
+    }
+  }, [duration, position, isPlaying, onPlaybackEnd]);
 
   // Apply the persisted playback-speed setting to the player. The equality
   // guard guarantees this terminates instead of ping-ponging setState.
@@ -258,11 +289,11 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({ title, videoUr
           ref={videoRef}
           player={player}
           style={styles.video}
-          contentFit="cover"
+          contentFit={videoFit}
           nativeControls={false}
           testID="video-view"
           fullscreenOptions={{ enable: true }}
-          allowsPictureInPicture={false}
+          allowsPictureInPicture={Platform.OS !== 'web'}
           onFullscreenEnter={() => {
             setIsFullscreenVideo(true);
             toggleFullscreen();
@@ -273,6 +304,8 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({ title, videoUr
           }}
         />
       )}
+
+      {(() => { const cue = subtitlesEnabled ? getActiveSubtitle(externalSubtitleCues, position, subtitleDelayMs) : null; return cue ? <View pointerEvents="none" style={[styles.subtitleOverlay, { bottom: subtitleVerticalOffset }]}><Text style={[styles.subtitleText, { fontSize: subtitleFontSize, color: subtitleTextColor, backgroundColor: subtitleBackgroundEnabled ? `rgba(0,0,0,${subtitleBackgroundOpacity})` : 'transparent', fontFamily: subtitleFontFamily === 'serif' ? 'serif' : subtitleFontFamily === 'mono' ? 'monospace' : subtitleFontFamily === 'rounded' ? 'sans-serif' : undefined, fontWeight: subtitleFontWeight, textShadowColor: subtitleOutline ? '#000000' : 'transparent', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: subtitleOutline ? 3 : 0, writingDirection: /[\u0600-\u06FF]/.test(cue.text) ? 'rtl' : 'auto' } as any]}>{cue.text}</Text></View> : null; })()}
 
       <GestureLayer
         onSingleTap={handleToggleControls}
@@ -295,6 +328,28 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({ title, videoUr
         }}
         onSwipeUp={() => setControlsVisible(true)}
         onSwipeDown={() => setControlsVisible(true)}
+        onLongPressStart={() => {
+          if (isLocked) return;
+          preLongPressRateRef.current = playbackRate;
+          setRate(2);
+          showIndicator({ kind: 'seek', fraction: 0, label: '2× Speed' });
+        }}
+        onLongPressEnd={() => {
+          if (preLongPressRateRef.current !== null) {
+            setRate(preLongPressRateRef.current);
+            preLongPressRateRef.current = null;
+            showIndicator({ kind: 'seek', fraction: 0, label: 'Normal Speed' });
+          }
+        }}
+        onPinch={(scale) => {
+          if (isLocked) return;
+          const nextFit = scale > 1.08 ? 'cover' : scale < 0.92 ? 'contain' : pinchFitRef.current;
+          if (nextFit !== pinchFitRef.current) {
+            pinchFitRef.current = nextFit;
+            setVideoFit(nextFit);
+            showIndicator({ kind: 'seek', fraction: 0, label: nextFit === 'cover' ? 'Crop to Fill' : 'Fit to Screen' });
+          }
+        }}
       >
         <Animated.View style={[styles.overlay, { opacity: fadeAnim }]} pointerEvents={controlsVisible ? 'auto' : 'none'}>
           <PlayerHeader
@@ -329,7 +384,10 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({ title, videoUr
             onToggleMute={toggleMute}
             onToggleFullscreen={handleToggleFullscreen}
             onToggleLock={() => setIsLocked((prev) => !prev)}
+            fitMode={videoFit}
+            onToggleFit={() => setVideoFit((prev) => { const next = prev === 'contain' ? 'cover' : prev === 'cover' ? 'fill' : 'contain'; pinchFitRef.current = next; return next; })}
             onOpenSettings={handleOpenSettings}
+            onOpenBookmarks={mediaId ? () => setBookmarksVisible(true) : undefined}
           />
         </Animated.View>
       </GestureLayer>
@@ -343,12 +401,24 @@ export const VideoPlayerView: React.FC<VideoPlayerViewProps> = ({ title, videoUr
         />
       ) : null}
 
-      <PlayerSettingsSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} />
+      <PlayerSettingsSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} player={player as any} isWeb={isWeb} mediaId={mediaId} subtitleCues={externalSubtitleCues} activeSubtitleName={activeSubtitleName} onSubtitleNameChange={setActiveSubtitleName} subtitlesEnabled={subtitlesEnabled} onSubtitlesEnabledChange={setSubtitlesEnabled} onSubtitleCuesChange={setExternalSubtitleCues} subtitleDelayMs={subtitleDelayMs} onSubtitleDelayChange={setSubtitleDelayMs} subtitleFontSize={subtitleFontSize} onSubtitleFontSizeChange={setSubtitleFontSize} subtitleTextColor={subtitleTextColor} onSubtitleTextColorChange={setSubtitleTextColor} subtitleBackgroundOpacity={subtitleBackgroundOpacity} onSubtitleBackgroundOpacityChange={setSubtitleBackgroundOpacity} subtitleVerticalOffset={subtitleVerticalOffset} onSubtitleVerticalOffsetChange={setSubtitleVerticalOffset} subtitleFontFamily={subtitleFontFamily} onSubtitleFontFamilyChange={setSubtitleFontFamily} subtitleFontWeight={subtitleFontWeight} onSubtitleFontWeightChange={setSubtitleFontWeight} subtitleOutline={subtitleOutline} onSubtitleOutlineChange={setSubtitleOutline} subtitleBackgroundEnabled={subtitleBackgroundEnabled} onSubtitleBackgroundEnabledChange={setSubtitleBackgroundEnabled} />
+      {mediaId ? (
+        <VideoBookmarksSheet
+          visible={bookmarksVisible}
+          onClose={() => setBookmarksVisible(false)}
+          mediaId={mediaId}
+          title={title}
+          currentPosition={position}
+          onSeek={(time) => { seekTo(time); setControlsVisible(true); }}
+        />
+      ) : null}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  subtitleOverlay: { position: 'absolute', left: 16, right: 16, bottom: 82, alignItems: 'center', zIndex: 5 },
+  subtitleText: { color: '#FFFFFF', backgroundColor: 'rgba(0,0,0,0.78)', textAlign: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 4, overflow: 'hidden', fontWeight: '600', lineHeight: 28 },
   container: {
     flex: 1,
     backgroundColor: '#000000',

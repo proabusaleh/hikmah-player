@@ -1,4 +1,5 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 
 import type { MediaItem } from '@/types/media';
@@ -140,6 +141,14 @@ class AudioService {
     await this.initialize();
 
     try {
+      // Validate app-owned local files before handing them to the native decoder.
+      // Content URIs are intentionally left to the platform media provider.
+      if (item.url.startsWith('file://')) {
+        const fileInfo = await FileSystem.getInfoAsync(item.url);
+        if (!fileInfo.exists) {
+          throw new Error('MEDIA_FILE_MISSING: This media file is no longer available.');
+        }
+      }
       await this.unload();
 
       this.emit('buffering');
@@ -200,7 +209,6 @@ class AudioService {
     try {
       this.player.pause();
       await this.player.seekTo(0);
-      this.endEmittedForUri = null;
       this.emit('stop');
     } catch (error) {
       console.error('[AudioService] Stop failed:', error);
@@ -297,7 +305,6 @@ class AudioService {
 
   async unload(): Promise<void> {
     this.stopEndMonitor();
-    this.endEmittedForUri = null;
     if (this.player) {
       try {
         this.player.remove();

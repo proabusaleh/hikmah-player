@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { AppState, AppStateStatus } from 'react-native';
 
 import { usePlayerStore } from '@/store/usePlayerStore';
 
@@ -12,19 +13,28 @@ export const useSleepTimer = () => {
   } = usePlayerStore();
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
 
   useEffect(() => {
-    if (sleepTimerEnd) {
-      intervalRef.current = setInterval(() => {
-        tickSleepTimer();
-      }, 1000);
-    }
+    if (!sleepTimerEnd) return;
+
+    // Recalculate from the absolute end timestamp instead of decrementing a
+    // counter, so background timer throttling does not extend the sleep timer.
+    tickSleepTimer();
+    intervalRef.current = setInterval(tickSleepTimer, 1000);
+
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      const wasBackgrounded = appStateRef.current.match(/inactive|background/);
+      appStateRef.current = nextState;
+      if (wasBackgrounded && nextState === 'active') tickSleepTimer();
+    });
 
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
       }
+      subscription.remove();
     };
   }, [sleepTimerEnd, tickSleepTimer]);
 

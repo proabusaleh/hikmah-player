@@ -171,7 +171,8 @@ export async function importPhoneMedia(
   }
 
   if (fresh.length > 0) {
-    await LibraryDatabase.saveAllMedia([...fresh, ...existing]);
+    // One batched write keeps imports efficient for libraries with thousands of files.
+    await LibraryDatabase.upsertMediaItems(fresh);
   }
 
   return { status: 'imported', added: fresh.length, total: existing.length + fresh.length };

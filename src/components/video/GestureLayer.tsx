@@ -24,6 +24,9 @@ interface GestureLayerProps {
   onVerticalSwipe?: (side: 'left' | 'right', deltaY: number) => void;
   /** Fires when a pan gesture takes over (used to snapshot baseline values). */
   onGestureStart?: () => void;
+  onLongPressStart?: () => void;
+  onLongPressEnd?: () => void;
+  onPinch?: (scale: number) => void;
   children?: React.ReactNode;
 }
 
@@ -36,10 +39,16 @@ export const GestureLayer: React.FC<GestureLayerProps> = ({
   onSwipeProgress,
   onVerticalSwipe,
   onGestureStart,
+  onLongPressStart,
+  onLongPressEnd,
+  onPinch,
   children,
 }) => {
   const tapCountRef = useRef(0);
   const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressActiveRef = useRef(false);
+  const pinchStartDistanceRef = useRef<number | null>(null);
 
   const [rippleOpacity] = useState(() => new Animated.Value(0));
   const [rippleScale] = useState(() => new Animated.Value(0.5));
@@ -91,15 +100,27 @@ export const GestureLayer: React.FC<GestureLayerProps> = ({
   };
 
   const panResponder = useMemo(
-    () =>
-      PanResponder.create({
+    () => {
+      // PanResponder handlers execute after render, so ref reads here are safe.
+      // eslint-disable-next-line react-hooks/refs
+      return PanResponder.create({
         onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_, gestureState) =>
-          Math.abs(gestureState.dx) > 18 || Math.abs(gestureState.dy) > 18,
+        onMoveShouldSetPanResponder: (event, gestureState) =>
+          (event.nativeEvent.touches?.length ?? 0) >= 2 || Math.abs(gestureState.dx) > 18 || Math.abs(gestureState.dy) > 18,
         onPanResponderGrant: () => {
           onGestureStart?.();
+          if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
         },
         onPanResponderMove: (event, gestureState) => {
+          const touches = event.nativeEvent.touches ?? [];
+          if (touches.length >= 2) {
+            const dx = touches[0].pageX - touches[1].pageX;
+            const dy = touches[0].pageY - touches[1].pageY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            if (pinchStartDistanceRef.current == null) pinchStartDistanceRef.current = distance;
+            if (pinchStartDistanceRef.current > 0) onPinch?.(distance / pinchStartDistanceRef.current);
+            return;
+          }
           const { dx, dy } = gestureState;
 
           if (Math.abs(dx) > Math.abs(dy)) {
@@ -115,17 +136,35 @@ export const GestureLayer: React.FC<GestureLayerProps> = ({
           }
         },
         onPanResponderRelease: (_, gestureState) => {
+          pinchStartDistanceRef.current = null;
+          if (longPressActiveRef.current) { longPressActiveRef.current = false; onLongPressEnd?.(); }
           if (Math.abs(gestureState.dy) > 60) {
             if (gestureState.dy < 0 && onSwipeUp) onSwipeUp();
             if (gestureState.dy > 0 && onSwipeDown) onSwipeDown();
           }
         },
-      }),
-    [onSwipeProgress, onVerticalSwipe, onGestureStart, onSwipeUp, onSwipeDown]
+      });
+    },
+    [onSwipeProgress, onVerticalSwipe, onGestureStart, onSwipeUp, onSwipeDown, onPinch, onLongPressEnd]
   );
 
   return (
-    <View style={styles.container} {...panResponder.panHandlers}>
+    <View
+      style={styles.container}
+      {...panResponder.panHandlers}
+      onTouchStart={() => {
+        if (!onLongPressStart) return;
+        if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+        longPressTimerRef.current = setTimeout(() => {
+          longPressActiveRef.current = true;
+          onLongPressStart();
+        }, 450);
+      }}
+      onTouchEnd={() => {
+        if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+        if (longPressActiveRef.current) { longPressActiveRef.current = false; onLongPressEnd?.(); }
+      }}
+    >
       <TouchableWithoutFeedback onPress={(event) => handleTap(event.nativeEvent.locationX)}>
         <View style={styles.touchArea}>{children}</View>
       </TouchableWithoutFeedback>

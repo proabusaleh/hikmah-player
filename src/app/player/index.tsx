@@ -15,6 +15,10 @@ import {
     Timer,
     Volume2,
     VolumeX,
+    ChevronUp,
+    Trash2,
+    ListStart,
+    ArrowRight,
 } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -40,9 +44,10 @@ import { BorderRadius, Colors, Spacing, Typography } from '@/constants/theme';
 import { useAudioPlayback } from '@/hooks/useAudioPlayback';
 import { useSleepTimer } from '@/hooks/useSleepTimer';
 import { SmartQueueItem } from '@/types/smartPlayback';
+import { usePlayerStore } from '@/store/usePlayerStore';
 
-const SPEED_OPTIONS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
-const SLEEP_OPTIONS = [15, 30, 45, 60, 90];
+const SPEED_OPTIONS = [0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0];
+const SLEEP_OPTIONS = [5, 10, 15, 20, 30, 45, 60, 90, 120];
 
 export default function AudioPlayerScreen() {
   const router = useRouter();
@@ -74,6 +79,7 @@ export default function AudioPlayerScreen() {
   } = useAudioPlayback();
 
   const { isActive: isSleepActive, formattedRemaining, startTimer, cancelTimer } = useSleepTimer();
+  const { removeFromQueue, moveInQueue, clearQueue, playNextInQueue } = usePlayerStore();
 
   const [showQueue, setShowQueue] = useState(false);
   const [showSpeed, setShowSpeed] = useState(false);
@@ -243,6 +249,60 @@ export default function AudioPlayerScreen() {
           />
         </BlurView>
 
+        {(() => {
+          const previewIndex = repeatMode === 'one'
+            ? currentIndex
+            : currentIndex >= 0 && currentIndex + 1 < queue.length
+              ? currentIndex + 1
+              : repeatMode === 'all' && queue.length > 0
+                ? 0
+                : -1;
+          const previewTrack = previewIndex >= 0 ? queue[previewIndex] : null;
+          if (!previewTrack) return null;
+          return (
+            <View style={styles.nextPreviewSection}>
+              <View style={styles.nextPreviewHeading}>
+                <Text style={styles.nextPreviewLabel}>UP NEXT</Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Open playback queue"
+                  onPress={() => setShowQueue(true)}
+                  style={styles.viewQueueButton}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.viewQueueText}>Queue</Text>
+                  <ArrowRight size={14} color={Colors.secondary} />
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={`Play next: ${previewTrack.title}`}
+                onPress={() => {
+                  void playTrackAtIndex(previewIndex);
+                }}
+                activeOpacity={0.82}
+                style={styles.nextPreviewCard}
+              >
+                {previewTrack.thumbnailUrl ? (
+                  <Image source={{ uri: previewTrack.thumbnailUrl }} style={styles.nextPreviewArtwork} />
+                ) : (
+                  <View style={styles.nextPreviewArtworkFallback}>
+                    <Music size={20} color={Colors.secondary} />
+                  </View>
+                )}
+                <View style={styles.nextPreviewMeta}>
+                  <Text numberOfLines={1} style={styles.nextPreviewTitle}>{previewTrack.title}</Text>
+                  <Text numberOfLines={1} style={styles.nextPreviewArtist}>{previewTrack.artistOrSpeaker || 'Hikmah Audio'}</Text>
+                  {previewIndex === currentIndex && repeatMode === 'one' && (
+                    <Text style={styles.nextPreviewRepeat}>Repeat current track</Text>
+                  )}
+                </View>
+                <ArrowRight size={18} color={Colors.secondary} />
+              </TouchableOpacity>
+            </View>
+          );
+        })()}
+
         <View style={styles.modeRow}>
           <TouchableOpacity onPress={toggleShuffle} style={styles.modeBtn} activeOpacity={0.8}>
             <Shuffle size={20} color={isShuffled ? Colors.secondary : Colors.dim} />
@@ -296,23 +356,99 @@ export default function AudioPlayerScreen() {
         visible={showQueue}
         title={`Up Next (${queue.length} tracks)`}
         onClose={() => setShowQueue(false)}
-        snapHeight={0.6}
+        snapHeight={0.7}
       >
-        <FlatList
-          data={queue}
-          keyExtractor={(item, index) => `${item.id}-${index}`}
-          renderItem={({ item, index }) => (
-            <AudioCard
-              item={item}
-              index={index}
-              isPlaying={index === currentIndex && status === 'playing'}
-              onPress={() => {
-                void playTrackAtIndex(index);
-                setShowQueue(false);
-              }}
-            />
-          )}
-        />
+        {queue.length > 0 && (
+          <View style={styles.queueToolbar}>
+            <View style={styles.queueSummary}>
+              <ListMusic size={16} color={Colors.secondary} />
+              <Text style={styles.queueSummaryText}>
+                {queue.length} tracks · {queue.reduce((total, track) => total + (track.duration || 0), 0) > 0
+                  ? `${Math.round(queue.reduce((total, track) => total + (track.duration || 0), 0) / 60)} min total`
+                  : 'duration unavailable'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Clear playback queue"
+              style={styles.clearQueueButton}
+              onPress={() => clearQueue()}
+              activeOpacity={0.8}
+            >
+              <Trash2 size={15} color={Colors.danger} />
+              <Text style={styles.clearQueueText}>Clear</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+        {queue.length === 0 ? (
+          <View style={styles.queueEmpty}>
+            <ListMusic size={34} color={Colors.dim} />
+            <Text style={styles.queueEmptyTitle}>Your queue is empty</Text>
+            <Text style={styles.queueEmptyText}>Add tracks from your library to build a listening queue.</Text>
+          </View>
+        ) : (
+          <FlatList
+            data={queue}
+            keyExtractor={(item, index) => `${item.id}-${index}`}
+            extraData={currentIndex}
+            showsVerticalScrollIndicator={false}
+            renderItem={({ item, index }) => (
+              <View style={styles.queueRow}>
+                <View style={styles.queueTrack}>
+                  <AudioCard
+                    item={item}
+                    index={index}
+                    isPlaying={index === currentIndex && status === 'playing'}
+                    onPress={() => {
+                      void playTrackAtIndex(index);
+                      setShowQueue(false);
+                    }}
+                  />
+                </View>
+                <View style={styles.queueActions}>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`Move ${item.title} up`}
+                    disabled={index === 0}
+                    onPress={() => moveInQueue(index, index - 1)}
+                    style={styles.queueActionButton}
+                  >
+                    <ChevronUp size={18} color={index === 0 ? Colors.dim : Colors.text} />
+                  </TouchableOpacity>
+                  {index !== currentIndex && (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={`Play ${item.title} next`}
+                      onPress={() => playNextInQueue(index)}
+                      style={styles.queueActionButton}
+                    >
+                      <ListStart size={17} color={Colors.secondary} />
+                    </TouchableOpacity>
+                  )}
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`Move ${item.title} down`}
+                    disabled={index === queue.length - 1}
+                    onPress={() => moveInQueue(index, index + 1)}
+                    style={styles.queueActionButton}
+                  >
+                    <ChevronDown size={18} color={index === queue.length - 1 ? Colors.dim : Colors.text} />
+                  </TouchableOpacity>
+                  {index !== currentIndex && (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${item.title} from queue`}
+                      onPress={() => removeFromQueue(index)}
+                      style={styles.queueActionButton}
+                    >
+                      <Trash2 size={16} color={Colors.danger} />
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+            )}
+          />
+        )}
       </BottomSheet>
 
       <BottomSheet
@@ -511,6 +647,78 @@ const styles = StyleSheet.create({
   speedIconActive: {
     color: Colors.secondary,
   },
+  nextPreviewSection: {
+    marginTop: Spacing.xs,
+    marginBottom: Spacing.lg,
+    gap: Spacing.sm,
+  },
+  nextPreviewHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.xs,
+  },
+  nextPreviewLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+    color: Colors.muted,
+  },
+  viewQueueButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+  viewQueueText: {
+    color: Colors.secondary,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  nextPreviewCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    padding: Spacing.sm,
+    borderRadius: BorderRadius.lg,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.10)',
+  },
+  nextPreviewArtwork: {
+    width: 48,
+    height: 48,
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.card,
+  },
+  nextPreviewArtworkFallback: {
+    width: 48,
+    height: 48,
+    borderRadius: BorderRadius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(16,185,129,0.12)',
+  },
+  nextPreviewMeta: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  nextPreviewTitle: {
+    color: Colors.text,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  nextPreviewArtist: {
+    color: Colors.muted,
+    fontSize: 11,
+  },
+  nextPreviewRepeat: {
+    color: Colors.secondary,
+    fontSize: 10,
+    fontWeight: '700',
+  },
   modeRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
@@ -540,6 +748,73 @@ const styles = StyleSheet.create({
   volumeSlider: {
     flex: 1,
     height: 30,
+  },
+  queueToolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.md,
+    paddingHorizontal: Spacing.xs,
+  },
+  queueSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    flex: 1,
+  },
+  queueSummaryText: {
+    color: Colors.muted,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  clearQueueButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    borderRadius: BorderRadius.full,
+    backgroundColor: 'rgba(239, 68, 68, 0.10)',
+  },
+  clearQueueText: {
+    color: Colors.danger,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  queueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  queueTrack: {
+    flex: 1,
+    minWidth: 0,
+  },
+  queueActions: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingBottom: Spacing.sm,
+  },
+  queueActionButton: {
+    width: 32,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  queueEmpty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.xxl,
+    gap: Spacing.sm,
+  },
+  queueEmptyTitle: {
+    ...Typography.h3,
+  },
+  queueEmptyText: {
+    ...Typography.bodySmall,
+    color: Colors.muted,
+    textAlign: 'center',
   },
   speedGrid: {
     flexDirection: 'row',

@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { DarkTheme, Stack, ThemeProvider, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -40,6 +41,15 @@ export default function RootLayout() {
   useNotifications();
 
   useEffect(() => {
+    let unsubscribePlaybackSession: (() => void) | null = null;
+    let appStateSubscription: { remove: () => void } | null = null;
+    let persistenceTimer: ReturnType<typeof setTimeout> | null = null;
+    const persistPlaybackSession = () => {
+      if (persistenceTimer) clearTimeout(persistenceTimer);
+      persistenceTimer = null;
+      void usePlayerStore.getState().persistPlaybackSession();
+    };
+
     setupGlobalErrorHandler();
     perfMonitor.mark('appStart');
 
@@ -69,6 +79,31 @@ export default function RootLayout() {
           useLibraryStore.getState().loadLibrary(),
           safeInitI18n(),
         ]);
+        // Restore the last queue/track/position without automatically starting audio.
+        await usePlayerStore.getState().restorePlaybackSession();
+        // Persist meaningful player state changes with a short debounce to avoid
+        // writing AsyncStorage for every progress tick.
+        let lastPersistSignature = '';
+        unsubscribePlaybackSession = usePlayerStore.subscribe((state) => {
+          const signature = JSON.stringify([
+            state.queue.map((track) => track.id),
+            state.currentIndex,
+            Math.floor(state.position / 3000),
+            state.duration,
+            state.playbackSpeed,
+            state.volume,
+            state.isMuted,
+            state.isShuffled,
+            state.repeatMode,
+          ]);
+          if (signature === lastPersistSignature) return;
+          lastPersistSignature = signature;
+          if (persistenceTimer) clearTimeout(persistenceTimer);
+          persistenceTimer = setTimeout(persistPlaybackSession, 700);
+        });
+        appStateSubscription = AppState.addEventListener('change', (nextState) => {
+          if (nextState === 'background' || nextState === 'inactive') persistPlaybackSession();
+        });
         perfMonitor.mark('storesLoaded');
 
         // ── Lifecycle Manager ──
@@ -118,6 +153,10 @@ export default function RootLayout() {
     void init();
 
     return () => {
+      if (persistenceTimer) clearTimeout(persistenceTimer);
+      persistPlaybackSession();
+      unsubscribePlaybackSession?.();
+      appStateSubscription?.remove();
       void audioService.destroy();
       playerLifecycle.destroy();
       useSmartPlaybackStore.getState().stopNetworkMonitoring();

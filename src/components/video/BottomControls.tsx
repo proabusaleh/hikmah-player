@@ -7,6 +7,8 @@ import {
     Unlock,
     Volume2,
     VolumeX,
+    Bookmark,
+    RectangleHorizontal,
 } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
@@ -33,7 +35,10 @@ interface BottomControlsProps {
   onToggleMute: () => void;
   onToggleFullscreen: () => void;
   onToggleLock: () => void;
+  fitMode: 'contain' | 'cover' | 'fill';
+  onToggleFit: () => void;
   onOpenSettings: () => void;
+  onOpenBookmarks?: () => void;
 }
 
 export const BottomControls: React.FC<BottomControlsProps> = ({
@@ -47,7 +52,10 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
   onToggleMute,
   onToggleFullscreen,
   onToggleLock,
+  fitMode,
+  onToggleFit,
   onOpenSettings,
+  onOpenBookmarks,
 }) => {
   const [isSeeking, setIsSeeking] = useState(false);
   const [seekPosition, setSeekPosition] = useState(0);
@@ -91,29 +99,37 @@ export const BottomControls: React.FC<BottomControlsProps> = ({
       </View>
 
       <View style={styles.actionsRow}>
-        <TouchableOpacity onPress={onToggleMute} style={styles.actionBtn} activeOpacity={0.7}>
-          {isMuted ? <VolumeX size={20} color={Colors.white} /> : <Volume2 size={20} color={Colors.white} />}
+        <TouchableOpacity onPress={onToggleLock} style={styles.actionBtn} activeOpacity={0.7} accessibilityLabel={isLocked ? 'Unlock controls' : 'Lock controls'}>
+          {isLocked ? <Lock size={21} color={Colors.accent} /> : <Unlock size={21} color={Colors.white} />}
         </TouchableOpacity>
 
-        {playbackRate !== 1 ? (
-          <TouchableOpacity onPress={onOpenSettings} style={styles.speedBadge} activeOpacity={0.7}>
-            <Gauge size={14} color={Colors.accent} />
-            <Text style={styles.speedBadgeText}>{playbackRate}x</Text>
+        <TouchableOpacity onPress={onToggleMute} style={styles.actionBtn} activeOpacity={0.7} accessibilityLabel={isMuted ? 'Unmute' : 'Mute'}>
+          {isMuted ? <VolumeX size={22} color={Colors.white} /> : <Volume2 size={22} color={Colors.white} />}
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={onToggleFit} style={styles.actionBtn} activeOpacity={0.7} accessibilityLabel="Toggle video fit">
+          <View style={styles.fitControl}><RectangleHorizontal size={20} color={Colors.white} /><Text style={styles.actionCaption}>{fitMode === 'contain' ? 'FIT' : fitMode === 'cover' ? 'CROP' : 'STRETCH'}</Text></View>
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={onOpenSettings} style={styles.actionBtn} activeOpacity={0.7} accessibilityLabel={`Playback speed ${playbackRate}x`}>
+          <Gauge size={21} color={playbackRate !== 1 ? Colors.accent : Colors.white} />
+          <Text style={styles.actionCaption}>{playbackRate}x</Text>
+        </TouchableOpacity>
+
+        {onOpenBookmarks ? (
+          <TouchableOpacity onPress={onOpenBookmarks} style={styles.actionBtn} activeOpacity={0.7} accessibilityLabel="Video bookmarks">
+            <Bookmark size={21} color={Colors.white} />
           </TouchableOpacity>
         ) : null}
 
         <View style={styles.spacer} />
 
-        <TouchableOpacity onPress={onToggleLock} style={styles.actionBtn} activeOpacity={0.7}>
-          {isLocked ? <Lock size={18} color={Colors.warning} /> : <Unlock size={18} color={Colors.white} />}
+        <TouchableOpacity onPress={onOpenSettings} style={styles.actionBtn} activeOpacity={0.7} accessibilityLabel="More video settings">
+          <Settings size={22} color={Colors.white} />
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={onOpenSettings} style={styles.actionBtn} activeOpacity={0.7}>
-          <Settings size={20} color={Colors.white} />
-        </TouchableOpacity>
-
-        <TouchableOpacity onPress={onToggleFullscreen} style={styles.actionBtn} activeOpacity={0.7}>
-          {isFullscreen ? <Minimize size={20} color={Colors.white} /> : <Maximize size={20} color={Colors.white} />}
+        <TouchableOpacity onPress={onToggleFullscreen} style={styles.actionBtn} activeOpacity={0.7} accessibilityLabel={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}>
+          {isFullscreen ? <Minimize size={22} color={Colors.white} /> : <Maximize size={22} color={Colors.white} />}
         </TouchableOpacity>
       </View>
     </View>
@@ -190,11 +206,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: Spacing.xs,
+    justifyContent: 'space-between',
   },
   actionBtn: {
-    padding: Spacing.sm,
-    marginHorizontal: 2,
+    minWidth: 38,
+    minHeight: 42,
+    paddingHorizontal: 5,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
+  actionCaption: {
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: 9,
+    marginTop: 1,
+    fontWeight: '600',
+  },
+  fitControl: { alignItems: 'center', justifyContent: 'center' },
   speedBadge: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -18,7 +18,6 @@ import {
 } from 'react-native';
 
 import { ProgressBar } from '@/components/player/ProgressBar';
-import { Colors } from '@/constants/colors';
 
 interface VideoControlsOverlayProps {
   title: string;
@@ -168,17 +167,25 @@ const styles = StyleSheet.create({
   },
   overlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    backgroundColor: 'rgba(2, 6, 23, 0.58)',
     justifyContent: 'space-between',
     padding: 16,
+    paddingTop: 18,
+    paddingBottom: 18,
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
+    minHeight: 44,
+    paddingHorizontal: 8,
+    borderRadius: 14,
+    backgroundColor: 'rgba(15, 23, 42, 0.42)',
   },
   iconButton: {
-    padding: 8,
+    padding: 10,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
   },
   videoTitle: {
     color: '#FFFFFF',
@@ -191,13 +198,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 36,
+    gap: 40,
   },
   playPauseButton: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: Colors.dark.primary,
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: '#0F766E',
+    borderWidth: 2,
+    borderColor: 'rgba(16, 185, 129, 0.85)',
     justifyContent: 'center',
     alignItems: 'center',
   },

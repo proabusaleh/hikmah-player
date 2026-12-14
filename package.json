@@ -47,7 +47,8 @@
     "react-native-svg": "15.15.4",
     "react-native-web": "~0.21.0",
     "react-native-worklets": "0.10.1",
-    "zustand": "^5.0.15"
+    "zustand": "^5.0.15",
+    "expo-document-picker": "~57.0.0"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.0.1",
@@ -74,7 +75,26 @@
     "test:ui": "jest __tests__/components",
     "test:integration": "jest __tests__/integration",
     "test:e2e": "detox test --configuration android.emu.debug",
-    "test:ci": "jest --ci --coverage --maxWorkers=2"
+    "test:ci": "jest --ci --coverage --maxWorkers=2",
+    "test:playback": "jest __tests__/integration/playbackQueueCompletion.test.ts __tests__/integration/playbackEngineIntegration.test.ts __tests__/services/trackCompletionGuard.test.ts --runInBand",
+    "check:release": "node ./scripts/release-readiness-check.js",
+    "check:rc": "node ./scripts/release-candidate-preflight.js",
+    "check:device-qa": "node ./scripts/device-qa-report.js",
+    "check:features": "node ./scripts/modern-feature-audit.js",
+    "check:video-playlist": "node ./scripts/video-playlist-audit.js",
+    "check:video-queue": "node ./scripts/video-queue-drawer-audit.js",
+    "check:video-gestures": "node ./scripts/video-gesture-audit.js",
+    "check:video-display": "node ./scripts/video-display-audit.js",
+    "check:video-settings": "node ./scripts/video-settings-audit.js",
+    "check:video-subtitles": "node ./scripts/video-subtitle-experience-audit.js",
+    "check:video-subtitle-library": "node ./scripts/video-subtitle-library-audit.js",
+    "check:video-subtitle-discovery": "node ./scripts/video-subtitle-discovery-audit.js",
+    "check:video-subtitle-manager": "node ./scripts/video-subtitle-manager-audit.js",
+    "check:video-subtitle-multitrack": "node ./scripts/video-subtitle-multitrack-audit.js",
+    "check:video-subtitle-pro": "node ./scripts/video-subtitle-pro-audit.js",
+    "check:video-subtitle-playback": "node ./scripts/video-subtitle-playback-audit.js",
+    "check:video-subtitle-advanced": "node ./scripts/video-subtitle-advanced-audit.js",
+    "check:video-subtitle-smart-tools": "node ./scripts/video-subtitle-smart-tools-audit.js"
   },
   "private": true
 }

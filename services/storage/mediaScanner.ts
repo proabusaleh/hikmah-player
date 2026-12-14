@@ -15,7 +15,8 @@ const generateId = (filePath: string): string => {
     hash = (hash << 5) - hash + char;
     hash = hash & hash;
   }
-  return `local_${Math.abs(hash).toString(36)}_${Date.now().toString(36)}`;
+  // Stable path-derived IDs make rescans idempotent.
+  return `local_${Math.abs(hash).toString(36)}`;
 };
 
 const getExtension = (filePath: string): string => {

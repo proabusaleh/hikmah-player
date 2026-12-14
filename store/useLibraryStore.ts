@@ -41,6 +41,7 @@ interface LibraryState {
   toggleFavorite: (id: string) => Promise<void>;
   updateProgress: (id: string, progress: number) => Promise<void>;
   recordPlayback: (id: string) => Promise<void>;
+  clearPlaybackHistory: () => Promise<void>;
   removeMedia: (id: string) => Promise<void>;
 
   createPlaylist: (name: string, description?: string) => Promise<string>;
@@ -238,6 +239,13 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     set({
       allMedia: get().allMedia.map((m) => (m.id === id ? { ...m, progress } : m)),
     });
+  },
+
+  clearPlaybackHistory: async () => {
+    const playedItems = get().allMedia.filter((item) => item.lastPlayed !== null);
+    await Promise.all(playedItems.map((item) => LibraryDatabase.updateMediaItem(item.id, { lastPlayed: null })));
+    const playedIds = new Set(playedItems.map((item) => item.id));
+    set({ allMedia: get().allMedia.map((item) => playedIds.has(item.id) ? { ...item, lastPlayed: null } : item) });
   },
 
   recordPlayback: async (id: string) => {

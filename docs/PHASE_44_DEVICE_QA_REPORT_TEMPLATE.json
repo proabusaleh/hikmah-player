@@ -1,0 +1,23 @@
+{
+  "appVersion": "TODO",
+  "commitSha": "TODO",
+  "buildId": "TODO",
+  "buildArtifact": "TODO: EAS build URL or artifact filename",
+  "device": {
+    "model": "TODO",
+    "osVersion": "TODO"
+  },
+  "tester": "TODO",
+  "testedAt": "TODO: ISO 8601 date/time with timezone",
+  "notes": "Record the exact APK/build tested and any environmental constraints.",
+  "checks": [
+    { "id": "install-launch", "name": "Clean install and launch", "status": "NOT_RUN", "notes": "Run on a supported physical device; record result." },
+    { "id": "audio-background", "name": "Audio continues after app backgrounds and screen locks", "status": "NOT_RUN", "notes": "Record result and evidence." },
+    { "id": "media-controls", "name": "Notification and lock-screen media controls", "status": "NOT_RUN", "notes": "Test play, pause, next, previous." },
+    { "id": "queue-completion", "name": "Track completion advances queue exactly once", "status": "NOT_RUN", "notes": "Test normal completion and repeat modes." },
+    { "id": "interruptions", "name": "Call/audio focus and headphone disconnect recovery", "status": "NOT_RUN", "notes": "Record expected and actual behavior." },
+    { "id": "permissions", "name": "Permission granted and denied paths", "status": "NOT_RUN", "notes": "Record permissions exercised." },
+    { "id": "network-storage", "name": "Offline/local media and network failure behavior", "status": "NOT_RUN", "notes": "Record scenarios exercised." },
+    { "id": "logs", "name": "No unexplained fatal errors or crashes in device logs", "status": "NOT_RUN", "notes": "Attach or reference log capture; redact personal data." }
+  ]
+}

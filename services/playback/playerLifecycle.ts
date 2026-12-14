@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 
 import { audioService } from '@/services/audio/audioService';
+import { subscribeNativeAudioFocus, subscribeNativePlayerStatus } from '@/services/audio/nativePlayerBridge';
+import { playbackDiagnostics } from '@/services/playback/playbackDiagnostics';
 import { useContinueWatchingStore } from '@/store/useContinueWatchingStore';
 import { usePlayerStore } from '@/store/usePlayerStore';
 
@@ -20,6 +22,8 @@ class PlayerLifecycleManager {
   private isInBackground = false;
   private wasPlayingBeforeBackground = false;
   private orientationChangeTimeout: ReturnType<typeof setTimeout> | null = null;
+  private nativeFocusSubscription: { remove: () => void } | null = null;
+  private nativeStatusSubscription: { remove: () => void } | null = null;
 
   /**
    * Initialize all lifecycle listeners
@@ -28,6 +32,7 @@ class PlayerLifecycleManager {
     this.setupAppStateListener();
     this.setupMemoryWarningListener();
     this.setupOrientationListener();
+    this.setupNativeAudioInterruptionListeners();
     if (__DEV__) {
       console.log('[PlayerLifecycle] Initialized');
     }
@@ -49,12 +54,61 @@ class PlayerLifecycleManager {
       this.dimensionSubscription.remove();
       this.dimensionSubscription = null;
     }
+    this.nativeFocusSubscription?.remove();
+    this.nativeFocusSubscription = null;
+    this.nativeStatusSubscription?.remove();
+    this.nativeStatusSubscription = null;
     if (this.orientationChangeTimeout) {
       clearTimeout(this.orientationChangeTimeout);
       this.orientationChangeTimeout = null;
     }
     if (__DEV__) {
       console.log('[PlayerLifecycle] Destroyed');
+    }
+  }
+
+  // ── Android audio focus / noisy-route synchronization ──
+  private setupNativeAudioInterruptionListeners(): void {
+    if (Platform.OS !== 'android') return;
+    try {
+      this.nativeFocusSubscription = subscribeNativeAudioFocus((event) => {
+        const state = typeof event.state === 'string' ? event.state : 'unknown';
+        playbackDiagnostics.record('audio_focus.changed', {
+          level: state === 'lost' || state === 'request_denied' ? 'warning' : 'info',
+          engine: 'foreground-service',
+          details: { focusState: state },
+        });
+        // The native Android player handles focus requests and transient auto-resume.
+        // Keep the JS store observational; never issue a second play/pause command here.
+      });
+      this.nativeStatusSubscription = subscribeNativePlayerStatus((event) => {
+        const { playbackEngine, currentTrack, status } = usePlayerStore.getState();
+        if (playbackEngine !== 'foreground-service' || !currentTrack) return;
+        const state = typeof event.state === 'string' ? event.state : '';
+        const reason = typeof event.reason === 'string' ? event.reason : '';
+        if (reason === 'headphones_disconnected') {
+          usePlayerStore.getState().updateStatus('paused');
+          playbackDiagnostics.record('audio_route.disconnected', {
+            level: 'warning', engine: 'foreground-service', details: { statusBefore: status },
+          });
+          return;
+        }
+        if (reason === 'audio_focus_transient_loss' || reason === 'audio_focus_loss') {
+          usePlayerStore.getState().updateStatus('paused');
+          playbackDiagnostics.record('audio_focus.playback_paused', {
+            level: 'warning', engine: 'foreground-service', details: { transient: reason === 'audio_focus_transient_loss' },
+          });
+          return;
+        }
+        if (state === 'playing' || state === 'paused' || state === 'buffering' || state === 'stopped' || state === 'error') {
+          usePlayerStore.getState().updateStatus(state);
+        }
+      });
+    } catch (error) {
+      playbackDiagnostics.record('audio_focus.listeners_unavailable', {
+        level: 'warning', engine: 'foreground-service',
+        details: { platform: Platform.OS, errorType: error instanceof Error ? error.name : 'unknown' },
+      });
     }
   }
 
@@ -150,7 +204,8 @@ class PlayerLifecycleManager {
   }: {
     window: { width: number; height: number };
   }): void => {
-    // Debounce orientation changes to prevent rapid re-renders
+    // Debounce orientation changes to prevent rapid re-renders. Playback/audio-focus
+    // subscriptions are independent of orientation and must remain active across rotation.
     if (this.orientationChangeTimeout) {
       clearTimeout(this.orientationChangeTimeout);
     }

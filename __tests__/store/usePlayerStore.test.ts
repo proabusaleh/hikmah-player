@@ -1,5 +1,6 @@
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { MediaItem } from '@/types/media';
+import { playbackDiagnostics } from '@/services/playback/playbackDiagnostics';
 
 const createMockTrack = (id: string, title: string): MediaItem => ({
   id,
@@ -18,8 +19,22 @@ const mockQueue: MediaItem[] = [
 
 describe('usePlayerStore', () => {
   beforeEach(() => {
+    playbackDiagnostics.clear();
     usePlayerStore.getState().resetPlayer();
     jest.clearAllMocks();
+  });
+
+
+  describe('Playback diagnostics integration', () => {
+    it('records status transitions without storing media metadata', () => {
+      usePlayerStore.getState().setQueue([createMockTrack('private-id', 'Private Track')], 0);
+      usePlayerStore.getState().updateStatus('playing');
+      const serialized = JSON.stringify(playbackDiagnostics.snapshot());
+      expect(serialized).toContain('playback.status');
+      expect(serialized).toContain('playing');
+      expect(serialized).not.toContain('Private Track');
+      expect(serialized).not.toContain('example.com');
+    });
   });
 
   describe('Queue Management', () => {
@@ -30,6 +45,29 @@ describe('usePlayerStore', () => {
       expect(state.queue).toHaveLength(3);
       expect(state.currentIndex).toBe(0);
       expect(state.currentTrack?.id).toBe('1');
+    });
+
+    it('clamps an invalid start index to a valid queue item', () => {
+      usePlayerStore.getState().setQueue(mockQueue, 99);
+      const state = usePlayerStore.getState();
+      expect(state.currentIndex).toBe(2);
+      expect(state.currentTrack?.id).toBe('3');
+    });
+
+    it('keeps the selected track stable when an earlier queue item is removed', () => {
+      usePlayerStore.getState().setQueue(mockQueue, 2);
+      usePlayerStore.getState().removeFromQueue(0);
+      const state = usePlayerStore.getState();
+      expect(state.queue.map((track) => track.id)).toEqual(['2', '3']);
+      expect(state.currentIndex).toBe(1);
+      expect(state.currentTrack?.id).toBe('3');
+    });
+
+    it('ignores invalid queue removal indexes', () => {
+      usePlayerStore.getState().setQueue(mockQueue, 0);
+      usePlayerStore.getState().removeFromQueue(-1);
+      usePlayerStore.getState().removeFromQueue(99);
+      expect(usePlayerStore.getState().queue.map((track) => track.id)).toEqual(['1', '2', '3']);
     });
 
     it('should add item to queue', () => {
@@ -49,13 +87,34 @@ describe('usePlayerStore', () => {
       expect(state.queue.find((t) => t.id === '2')).toBeUndefined();
     });
 
-    it('should clear queue', () => {
-      usePlayerStore.getState().setQueue(mockQueue, 0);
+    it('should clear upcoming items but retain the current track', () => {
+      usePlayerStore.getState().setQueue(mockQueue, 1);
       usePlayerStore.getState().clearQueue();
 
       const state = usePlayerStore.getState();
-      expect(state.queue).toHaveLength(0);
-      expect(state.currentTrack).toBeNull();
+      expect(state.queue).toHaveLength(1);
+      expect(state.queue[0].id).toBe('2');
+      expect(state.currentIndex).toBe(0);
+      expect(state.currentTrack?.id).toBe('2');
+    });
+
+    it('should reorder queue while preserving the current track selection', () => {
+      usePlayerStore.getState().setQueue(mockQueue, 1);
+      usePlayerStore.getState().moveInQueue(0, 2);
+
+      const state = usePlayerStore.getState();
+      expect(state.queue.map((track) => track.id)).toEqual(['2', '3', '1']);
+      expect(state.currentIndex).toBe(0);
+      expect(state.currentTrack?.id).toBe('2');
+      expect(state.originalQueue.map((track) => track.id)).toEqual(['2', '3', '1']);
+    });
+
+    it('should ignore invalid queue reorder indexes', () => {
+      usePlayerStore.getState().setQueue(mockQueue, 0);
+      usePlayerStore.getState().moveInQueue(-1, 2);
+      usePlayerStore.getState().moveInQueue(0, 10);
+
+      expect(usePlayerStore.getState().queue.map((track) => track.id)).toEqual(['1', '2', '3']);
     });
   });
 
@@ -138,6 +197,52 @@ describe('usePlayerStore', () => {
     });
   });
 
+  describe('Playback stability and recovery', () => {
+    it('does not attempt recovery when no track is selected', async () => {
+      await usePlayerStore.getState().retryPlayback();
+      expect(usePlayerStore.getState().playbackError).toBe('Choose a track before retrying playback.');
+      expect(playbackDiagnostics.snapshot().some((event) => event.event === 'playback.retry.skipped')).toBe(true);
+    });
+
+    it('does not start a second recovery while the player is already buffering', async () => {
+      usePlayerStore.setState({ currentTrack: createMockTrack('retry', 'Retry Track'), status: 'buffering' });
+      await usePlayerStore.getState().retryPlayback();
+      expect(usePlayerStore.getState().status).toBe('buffering');
+      expect(playbackDiagnostics.snapshot().some((event) => event.event === 'playback.retry.skipped')).toBe(true);
+    });
+
+    it('invalidates a pending load when stop is requested', async () => {
+      usePlayerStore.setState({ currentTrack: createMockTrack('stop', 'Stop Track'), status: 'playing' });
+      await usePlayerStore.getState().stop();
+      expect(usePlayerStore.getState().status).toBe('stopped');
+      expect(usePlayerStore.getState().position).toBe(0);
+    });
+  });
+
+  describe('Playback reliability', () => {
+    it('ignores non-finite progress values', () => {
+      usePlayerStore.setState({ position: 1000, duration: 5000 });
+      usePlayerStore.getState().updateProgress(Number.NaN, 9000);
+      usePlayerStore.getState().updateProgress(2000, Number.POSITIVE_INFINITY);
+      expect(usePlayerStore.getState().position).toBe(1000);
+      expect(usePlayerStore.getState().duration).toBe(5000);
+    });
+
+    it('clamps progress to a known duration and prevents negative positions', () => {
+      usePlayerStore.getState().updateProgress(9000, 5000);
+      expect(usePlayerStore.getState().position).toBe(5000);
+      expect(usePlayerStore.getState().duration).toBe(5000);
+      usePlayerStore.getState().updateProgress(-200, 5000);
+      expect(usePlayerStore.getState().position).toBe(0);
+    });
+
+    it('keeps an empty duration at zero without inventing a duration bound', () => {
+      usePlayerStore.getState().updateProgress(1200, 0);
+      expect(usePlayerStore.getState().position).toBe(1200);
+      expect(usePlayerStore.getState().duration).toBe(0);
+    });
+  });
+
   describe('Sleep Timer', () => {
     it('should set sleep timer', () => {
       usePlayerStore.getState().setSleepTimer(30);
@@ -154,6 +259,13 @@ describe('usePlayerStore', () => {
       const state = usePlayerStore.getState();
       expect(state.sleepTimerEnd).toBeNull();
       expect(state.sleepTimerRemaining).toBe(0);
+    });
+
+    it('should ignore invalid timer durations', () => {
+      usePlayerStore.getState().setSleepTimer(Number.NaN);
+      expect(usePlayerStore.getState().sleepTimerEnd).toBeNull();
+      usePlayerStore.getState().setSleepTimer(-5);
+      expect(usePlayerStore.getState().sleepTimerEnd).toBeNull();
     });
   });
 });

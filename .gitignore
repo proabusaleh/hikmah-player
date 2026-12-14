@@ -1,54 +1,29 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
-# dependencies
+# Dependencies and generated output
 node_modules/
-
-# Expo
 .expo/
 dist/
 web-build/
-expo-env.d.ts
+coverage/
+playwright-report/
 
-# Native
-.kotlin/
-*.orig.*
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.keystore
 *.jks
 *.p8
 *.p12
-*.key
 *.mobileprovision
-
-# Metro
-.metro-health-check*
-
-# debug
-npm-debug.*
-yarn-debug.*
-yarn-error.*
-
-# macOS
-.DS_Store
-*.pem
-
-# local env files
-.env*.local
-
-# EAS submit secrets (never commit)
 google-play-service-account.json
 
-# typescript
-*.tsbuildinfo
+# Local machine / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
 
-example
-
-# generated native folders
-/ios
-/android
-
-# builds & reports (never commit binaries)
-/build/
-/coverage/
-/dist-web/
-
-# IDE
-/.idea/
+# Native build output
+android/.gradle/
+android/app/build/
+ios/Pods/

@@ -74,6 +74,7 @@ export default function LibraryScreen() {
     setSearchQuery,
     getFilteredMedia,
     getRecentlyPlayed,
+    clearPlaybackHistory,
     getFavorites,
     toggleFavorite,
     createPlaylist,
@@ -267,6 +268,32 @@ export default function LibraryScreen() {
         })}
       </ScrollView>
 
+      {activeSection === 'recentlyPlayed' && (
+        <View style={styles.historyActions}>
+          <View>
+            <Text style={styles.historyTitle}>Playback History</Text>
+            <Text style={styles.historySubtitle}>{filteredMedia.length} items · newest first</Text>
+          </View>
+          {filteredMedia.length > 0 && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Clear playback history"
+              onPress={() => Alert.alert(
+                'Clear playback history?',
+                'This removes items from Recently Played. Your media files and play counts will remain unchanged.',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Clear History', style: 'destructive', onPress: () => void clearPlaybackHistory() },
+                ]
+              )}
+              style={styles.clearHistoryButton}
+            >
+              <Text style={styles.clearHistoryText}>Clear history</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
       {activeSection === 'all' && !searchQuery && (
         <View style={styles.statsRow}>
           <HikmahCard variant="bordered" padding="md" style={styles.statCard}>
@@ -327,6 +354,20 @@ export default function LibraryScreen() {
 
       {activeSection === 'all' && !searchQuery && (
         <View style={styles.playlistSection}>
+          <TouchableOpacity
+            style={styles.smartPlaylistLink}
+            onPress={() => router.push('/library/smart-playlists')}
+            activeOpacity={0.8}
+          >
+            <View style={styles.smartPlaylistLinkIcon}>
+              <ListMusic size={19} color={Colors.secondary} />
+            </View>
+            <View style={styles.smartPlaylistLinkCopy}>
+              <Text style={styles.smartPlaylistLinkTitle}>Smart Playlists</Text>
+              <Text style={styles.smartPlaylistLinkSubtitle}>Recently played, most played, new and favorites</Text>
+            </View>
+            <ChevronRight size={18} color={Colors.dim} />
+          </TouchableOpacity>
           <SectionHeader title="Playlists" actionLabel="New" onAction={handleCreatePlaylist} />
           {playlists.length === 0 ? (
             <HikmahCard variant="bordered" padding="lg" style={styles.emptyPlaylist}>
@@ -670,6 +711,29 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: Colors.dim,
   },
+  smartPlaylistLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    marginBottom: 14,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+  },
+  smartPlaylistLinkIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: BorderRadius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+  },
+  smartPlaylistLinkCopy: { flex: 1, gap: 3 },
+  smartPlaylistLinkTitle: { color: Colors.text, fontSize: 15, fontWeight: '700' },
+  smartPlaylistLinkSubtitle: { color: Colors.muted, fontSize: 11, lineHeight: 15 },
+
   playlistSection: {
     paddingHorizontal: Spacing.lg,
     marginBottom: Spacing.xl,
@@ -780,5 +844,34 @@ const styles = StyleSheet.create({
     ...Typography.bodySmall,
     color: Colors.text,
     textAlign: 'center',
+  },
+  historyActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.sm,
+  },
+  historyTitle: {
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  historySubtitle: {
+    color: Colors.muted,
+    fontSize: 12,
+    marginTop: 3,
+  },
+  clearHistoryButton: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.surface,
+  },
+  clearHistoryText: {
+    color: Colors.danger,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

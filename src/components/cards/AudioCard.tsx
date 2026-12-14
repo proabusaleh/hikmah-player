@@ -1,5 +1,5 @@
 import { Heart, Music, Pause } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { BorderRadius, Colors, Spacing, Typography } from '@/constants/theme';
@@ -25,56 +25,55 @@ export const AudioCard: React.FC<AudioCardProps> = ({
   onFavorite,
   rightAction,
 }) => {
-  const [favPressed, setFavPressed] = useState(false);
-
   return (
-    <TouchableOpacity
-      onPress={onPress}
-      activeOpacity={0.75}
-      style={[styles.container, isPlaying && styles.containerActive]}
-      accessibilityRole="button"
-      accessibilityLabel={`Play ${item.title}`}
-      accessibilityState={{ selected: isPlaying }}
-    >
-      <View style={[styles.iconCircle, isPlaying && styles.iconCircleActive]}>
-        {isPlaying ? (
-          <Pause size={16} color={Colors.background} fill={Colors.background} />
-        ) : index !== undefined ? (
-          <Text style={styles.indexText}>{index + 1}</Text>
-        ) : (
-          <Music size={16} color={Colors.muted} />
-        )}
-      </View>
+    <View style={[styles.container, isPlaying && styles.containerActive]}>
+      <TouchableOpacity
+        onPress={onPress}
+        activeOpacity={0.75}
+        style={styles.mainContent}
+        accessibilityRole="button"
+        accessibilityLabel={`Play ${item.title}`}
+        accessibilityState={{ selected: isPlaying }}
+      >
+        <View style={[styles.iconCircle, isPlaying && styles.iconCircleActive]}>
+          {isPlaying ? (
+            <Pause size={16} color={Colors.background} fill={Colors.background} />
+          ) : index !== undefined ? (
+            <Text style={styles.indexText}>{index + 1}</Text>
+          ) : (
+            <Music size={16} color={Colors.muted} />
+          )}
+        </View>
 
-      <View style={styles.info}>
-        <Text numberOfLines={1} style={[styles.title, isPlaying && styles.titleActive]}>
-          {item.title}
-        </Text>
-        <Text numberOfLines={1} style={styles.artist}>
-          {item.artistOrSpeaker || 'Hikmah Audio'} • {formatTime(item.duration)}
-        </Text>
-      </View>
+        <View style={styles.info}>
+          <Text numberOfLines={1} style={[styles.title, isPlaying && styles.titleActive]}>
+            {item.title}
+          </Text>
+          <Text numberOfLines={1} style={styles.artist}>
+            {item.artistOrSpeaker || 'Hikmah Audio'} • {formatTime(item.duration)}
+          </Text>
+        </View>
+      </TouchableOpacity>
 
       {onFavorite && (
-        <View
-          style={[styles.actionBtn, favPressed && styles.actionBtnPressed]}
-          onStartShouldSetResponder={() => true}
-          onResponderGrant={() => setFavPressed(true)}
-          onResponderRelease={() => {
-            setFavPressed(false);
-            onFavorite();
-          }}
+        <TouchableOpacity
+          onPress={onFavorite}
+          activeOpacity={0.65}
+          style={styles.actionBtn}
+          accessibilityRole="button"
+          accessibilityLabel={`${isFavorite ? 'Remove' : 'Add'} ${item.title} ${isFavorite ? 'from' : 'to'} favorites`}
+          accessibilityState={{ selected: isFavorite }}
         >
           <Heart
             size={18}
             color={isFavorite ? Colors.danger : Colors.dim}
             fill={isFavorite ? Colors.danger : Colors.transparent}
           />
-        </View>
+        </TouchableOpacity>
       )}
 
       {rightAction}
-    </TouchableOpacity>
+    </View>
   );
 };
 
@@ -88,6 +87,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
     marginBottom: Spacing.sm,
+  },
+  mainContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
   },
   containerActive: {
     borderColor: Colors.secondary,
@@ -127,8 +131,5 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     padding: Spacing.sm,
-  },
-  actionBtnPressed: {
-    opacity: 0.6,
   },
 });

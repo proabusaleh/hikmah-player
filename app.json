@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icons/icon.png",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png",
         "backgroundColor": "#0F172A"
       },
@@ -34,8 +34,7 @@
       "buildNumber": "2",
       "supportsTablet": false,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false,
-        "NSMicrophoneUsageDescription": "Hikmah Player does not record audio."
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "updates": {
@@ -49,7 +48,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icons/icon.png",
+          "image": "./assets/images/android-icon-foreground.png",
           "imageWidth": 180,
           "resizeMode": "contain",
           "backgroundColor": "#020617"
@@ -88,7 +87,6 @@
         }
       ],
       "expo-localization",
-      "expo-audio",
       "expo-asset"
     ],
     "extra": {

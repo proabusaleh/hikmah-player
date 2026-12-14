@@ -1,11 +1,16 @@
 import { useEffect, useRef } from 'react';
 
 import { AudioEventType, audioService } from '@/services/audio/audioService';
+import { playbackDiagnostics } from '@/services/playback/playbackDiagnostics';
+import { TrackCompletionGuard } from '@/services/playback/trackCompletionGuard';
 import { usePlayerStore } from '@/store/usePlayerStore';
 import { MediaItem } from '@/types/media';
 
 export const useAudioPlayback = () => {
   const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Native end signals can be duplicated around status transitions.
+  const completionGuardRef = useRef<TrackCompletionGuard | null>(null);
+  if (!completionGuardRef.current) completionGuardRef.current = new TrackCompletionGuard();
 
   // Subscribe to individual fields so this hook (and its polling effect
   // below) does not re-run on every store update.
@@ -55,9 +60,14 @@ export const useAudioPlayback = () => {
 
     const startProgressPolling = () => {
       stopProgressPolling();
+      // The native foreground engine owns its own status/progress subscription.
+      if (usePlayerStore.getState().playbackEngine !== 'expo-audio') return;
       progressIntervalRef.current = setInterval(async () => {
+        // A track/engine can change while getStatus is in flight.
+        const engineAtStart = usePlayerStore.getState().playbackEngine;
+        if (engineAtStart !== 'expo-audio') return;
         const result = await audioService.getStatus();
-        if (result) {
+        if (result && usePlayerStore.getState().playbackEngine === 'expo-audio') {
           usePlayerStore.getState().updateProgress(result.position, result.duration);
         }
       }, 500);
@@ -65,8 +75,12 @@ export const useAudioPlayback = () => {
 
     const unsubscribe = audioService.addListener((event: AudioEventType) => {
       const store = usePlayerStore.getState();
+      // Ignore stale expo-audio events after switching to the native service.
+      if (store.playbackEngine !== 'expo-audio') return;
+      playbackDiagnostics.record(`expo_audio.${event}`, { level: event === 'error' ? 'error' : 'info', engine: 'expo-audio' });
       switch (event) {
         case 'play':
+          completionGuardRef.current?.reset();
           store.updateStatus('playing');
           startProgressPolling();
           break;
@@ -85,9 +99,12 @@ export const useAudioPlayback = () => {
           store.updateStatus('error');
           stopProgressPolling();
           break;
-        case 'trackEnd':
+        case 'trackEnd': {
+          const endedTrackId = store.currentTrack?.id ?? null;
+          if (!completionGuardRef.current?.shouldHandle(endedTrackId)) break;
           void store.nextTrack();
           break;
+        }
         default:
           break;
       }

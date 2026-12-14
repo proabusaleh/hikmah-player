@@ -22,7 +22,6 @@ const config = {
     '<rootDir>/assets',
     '<rootDir>/components',
     '<rootDir>/constants',
-    '<rootDir>/features',
     '<rootDir>/hooks',
     '<rootDir>/services',
     '<rootDir>/src',

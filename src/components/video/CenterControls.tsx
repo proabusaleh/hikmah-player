@@ -1,13 +1,14 @@
-import { Pause, Play, SkipBack, SkipForward } from 'lucide-react-native';
+import { Pause, Play, RotateCcw, RotateCw } from 'lucide-react-native';
 import React from 'react';
 import {
     ActivityIndicator,
+    Text,
     StyleSheet,
     TouchableOpacity,
     View,
 } from 'react-native';
 
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors } from '@/constants/theme';
 
 interface CenterControlsProps {
   isPlaying: boolean;
@@ -26,8 +27,9 @@ export const CenterControls: React.FC<CenterControlsProps> = ({
 }) => {
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={onRewind} style={styles.sideButton} activeOpacity={0.6}>
-        <SkipBack size={30} color={Colors.white} fill={Colors.white} />
+      <TouchableOpacity onPress={onRewind} style={styles.sideButton} activeOpacity={0.6} accessibilityLabel="Rewind 10 seconds">
+        <RotateCcw size={32} color={Colors.white} />
+        <View style={styles.secondsBadge}><Text style={styles.secondsText}>10</Text></View>
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -50,8 +52,9 @@ export const CenterControls: React.FC<CenterControlsProps> = ({
         )}
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={onForward} style={styles.sideButton} activeOpacity={0.6}>
-        <SkipForward size={30} color={Colors.white} fill={Colors.white} />
+      <TouchableOpacity onPress={onForward} style={styles.sideButton} activeOpacity={0.6} accessibilityLabel="Forward 10 seconds">
+        <RotateCw size={32} color={Colors.white} />
+        <View style={styles.secondsBadge}><Text style={styles.secondsText}>10</Text></View>
       </TouchableOpacity>
     </View>
   );
@@ -62,17 +65,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 48,
+    gap: 54,
   },
   sideButton: {
-    padding: Spacing.md,
-    opacity: 0.85,
+    width: 54,
+    height: 54,
+    justifyContent: 'center',
+    alignItems: 'center',
+    opacity: 0.95,
   },
+  secondsBadge: {
+    position: 'absolute',
+    top: 20,
+    backgroundColor: 'transparent',
+  },
+  secondsText: { color: Colors.white, fontSize: 11, fontWeight: '800' },
   playButton: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: 'rgba(16, 185, 129, 0.9)',
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: Colors.secondary,

@@ -3,10 +3,8 @@ import {
     Gauge,
     Monitor,
     RectangleHorizontal,
-    Subtitles,
-    Volume2,
 } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { BorderRadius, Colors, Spacing, Typography } from '@/constants/theme';
@@ -15,21 +13,6 @@ import {
     QUALITY_PRESETS
 } from '@/services/video/videoEngine';
 import { type AspectRatioMode, useSettingsStore } from '@/store/useSettingsStore';
-
-const AUDIO_TRACKS = [
-  { id: 'default', label: 'Default (Arabic)' },
-  { id: 'english', label: 'English' },
-  { id: 'urdu', label: 'Urdu' },
-  { id: 'bengali', label: 'Bengali' },
-] as const;
-
-const SUBTITLE_OPTIONS = [
-  { id: 'off', label: 'Off' },
-  { id: 'english', label: 'English' },
-  { id: 'arabic', label: 'Arabic' },
-  { id: 'urdu', label: 'Urdu' },
-  { id: 'bengali', label: 'Bengali' },
-] as const;
 
 const ASPECT_RATIOS: { value: AspectRatioMode; label: string; icon: string }[] = [
   { value: 'fit', label: 'Fit', icon: '⊡' },
@@ -61,29 +44,8 @@ const Chip: React.FC<{ label: string; isActive: boolean; onPress: () => void }> 
   </TouchableOpacity>
 );
 
-const ListOption: React.FC<{ label: string; isActive: boolean; onPress: () => void }> = ({
-  label,
-  isActive,
-  onPress,
-}) => (
-  <TouchableOpacity
-    style={[styles.listOption, isActive && styles.listOptionActive]}
-    onPress={onPress}
-    activeOpacity={0.7}
-  >
-    <Text style={[styles.listOptionText, isActive && styles.listOptionTextActive]}>{label}</Text>
-    {isActive ? <Check size={16} color={Colors.secondary} /> : null}
-  </TouchableOpacity>
-);
-
 export const PlaybackSettings: React.FC = () => {
-  const { playbackSpeed, quality, audioTrack, subtitle, aspectRatio, updateSetting } =
-    useSettingsStore();
-  const [expandedSection, setExpandedSection] = useState<string | null>(null);
-
-  const toggleSection = (section: string) => {
-    setExpandedSection((previous) => (previous === section ? null : section));
-  };
+  const { playbackSpeed, quality, aspectRatio, updateSetting } = useSettingsStore();
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -112,65 +74,11 @@ export const PlaybackSettings: React.FC = () => {
         ))}
       </View>
 
-      <View style={styles.sectionGap} />
-      <TouchableOpacity
-        style={styles.expandableHeader}
-        onPress={() => toggleSection('audio')}
-        activeOpacity={0.7}
-      >
-        <View style={styles.sectionHeader}>
-          <Volume2 size={18} color={Colors.accent} />
-          <Text style={styles.sectionTitle}>Audio Track</Text>
-        </View>
-        <Text style={styles.currentValue}>
-          {AUDIO_TRACKS.find((track) => track.id === audioTrack)?.label ?? 'Default'}
+      <View style={styles.qualityNote}>
+        <Text style={styles.qualityNoteText}>
+          Quality selection applies only when the video source provides matching quality variants. Local files keep their original resolution.
         </Text>
-      </TouchableOpacity>
-      {expandedSection === 'audio' ? (
-        <View style={styles.expandableContent}>
-          {AUDIO_TRACKS.map((track) => (
-            <ListOption
-              key={track.id}
-              label={track.label}
-              isActive={audioTrack === track.id}
-              onPress={() => {
-                updateSetting('audioTrack', track.id);
-                setExpandedSection(null);
-              }}
-            />
-          ))}
-        </View>
-      ) : null}
-
-      <View style={styles.divider} />
-      <TouchableOpacity
-        style={styles.expandableHeader}
-        onPress={() => toggleSection('subtitle')}
-        activeOpacity={0.7}
-      >
-        <View style={styles.sectionHeader}>
-          <Subtitles size={18} color={Colors.warning} />
-          <Text style={styles.sectionTitle}>Subtitles</Text>
-        </View>
-        <Text style={styles.currentValue}>
-          {SUBTITLE_OPTIONS.find((option) => option.id === subtitle)?.label ?? 'Off'}
-        </Text>
-      </TouchableOpacity>
-      {expandedSection === 'subtitle' ? (
-        <View style={styles.expandableContent}>
-          {SUBTITLE_OPTIONS.map((option) => (
-            <ListOption
-              key={option.id}
-              label={option.label}
-              isActive={subtitle === option.id}
-              onPress={() => {
-                updateSetting('subtitle', option.id);
-                setExpandedSection(null);
-              }}
-            />
-          ))}
-        </View>
-      ) : null}
+      </View>
 
       <View style={styles.divider} />
       <SectionTitle icon={<RectangleHorizontal size={18} color={Colors.muted} />} title="Aspect Ratio" />
@@ -192,6 +100,15 @@ const styles = StyleSheet.create({
   container: {
     paddingBottom: Spacing.lg,
   },
+  qualityNote: {
+    marginTop: Spacing.md,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.md,
+    backgroundColor: 'rgba(59, 130, 246, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(59, 130, 246, 0.18)',
+  },
+  qualityNoteText: { fontSize: 12, lineHeight: 18, color: Colors.muted },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',

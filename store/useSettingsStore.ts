@@ -6,6 +6,7 @@ import type { QualityPreset } from '@/services/video/videoEngine';
 
 export type AspectRatioMode = 'fit' | 'fill' | 'stretch' | '16:9' | '4:3';
 export type SkipInterval = 5 | 10 | 15 | 30 | 60;
+export type EqualizerPreset = 'flat' | 'bass' | 'vocal' | 'treble' | 'classical' | 'rock';
 
 export interface PlayerSettings {
   playbackSpeed: number;
@@ -21,6 +22,9 @@ export interface PlayerSettings {
   rememberPosition: boolean;
   doubleTapToSeek: boolean;
   autoUpdateEnabled: boolean;
+  equalizerPreset: EqualizerPreset;
+  bassBoostEnabled: boolean;
+  bassBoostLevel: number;
 }
 
 interface SettingsState extends PlayerSettings {
@@ -45,6 +49,9 @@ const DEFAULT_SETTINGS: PlayerSettings = {
   rememberPosition: true,
   doubleTapToSeek: true,
   autoUpdateEnabled: true,
+  equalizerPreset: 'flat',
+  bassBoostEnabled: false,
+  bassBoostLevel: 35,
 };
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -80,6 +87,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       rememberPosition: state.rememberPosition,
       doubleTapToSeek: state.doubleTapToSeek,
       autoUpdateEnabled: state.autoUpdateEnabled,
+      equalizerPreset: state.equalizerPreset,
+      bassBoostEnabled: state.bassBoostEnabled,
+      bassBoostLevel: state.bassBoostLevel,
     };
 
     await StorageService.setItem(StorageKeys.SETTINGS, settingsToSave);

@@ -29,6 +29,7 @@ class DownloadQueue {
   private tasks: Map<string, DownloadTask> = new Map();
   private activeDownloads: Set<string> = new Set();
   private downloadResumables: Map<string, FileSystem.DownloadResumable> = new Map();
+  private cancelledTasks = new Set<string>();
   private isProcessing = false;
 
   /**
@@ -38,6 +39,8 @@ class DownloadQueue {
     const saved = await StorageService.getItem<DownloadTask[]>(QUEUE_KEY);
     if (saved) {
       for (const task of saved) {
+        // Ignore malformed or obsolete records instead of preventing queue startup.
+        if (!task?.id || !task.item?.url || !task.item?.type) continue;
         // Reset any "downloading" tasks to "queued" (app was killed)
         if (task.status === 'downloading') {
           task.status = 'queued';
@@ -54,7 +57,9 @@ class DownloadQueue {
    */
   async enqueue(items: MediaItem[]): Promise<void> {
     for (const item of items) {
+      if (!item?.id || !item.url || !/^https?:|^file:|^content:/i.test(item.url)) continue;
       if (this.tasks.has(item.id)) continue;
+      this.cancelledTasks.delete(item.id);
 
       const task: DownloadTask = {
         id: item.id,
@@ -78,6 +83,7 @@ class DownloadQueue {
    * Pause a specific download
    */
   async pauseDownload(taskId: string): Promise<void> {
+    this.cancelledTasks.add(taskId);
     const resumable = this.downloadResumables.get(taskId);
     if (resumable) {
       await resumable.pauseAsync();
@@ -98,6 +104,7 @@ class DownloadQueue {
    * Resume a paused download
    */
   async resumeDownload(taskId: string): Promise<void> {
+    this.cancelledTasks.delete(taskId);
     const task = this.tasks.get(taskId);
     if (task && task.status === 'paused') {
       task.status = 'queued';
@@ -110,6 +117,7 @@ class DownloadQueue {
    * Cancel and remove a download
    */
   async cancelDownload(taskId: string): Promise<void> {
+    this.cancelledTasks.add(taskId);
     const resumable = this.downloadResumables.get(taskId);
     if (resumable) {
       await resumable.pauseAsync();
@@ -118,6 +126,16 @@ class DownloadQueue {
 
     this.activeDownloads.delete(taskId);
     this.tasks.delete(taskId);
+    // Remove a partial file when one was created for this task.
+    try {
+      const directory = `${FileSystem.documentDirectory}hikmah_media/`;
+      const files = await FileSystem.readDirectoryAsync(directory);
+      for (const file of files) {
+        if (file.startsWith(`${taskId}_`)) {
+          await FileSystem.deleteAsync(`${directory}${file}`, { idempotent: true });
+        }
+      }
+    } catch { /* Directory may not exist yet. */ }
     await this.persistQueue();
     void this.processQueue();
   }
@@ -161,15 +179,15 @@ class DownloadQueue {
     const ext = task.item.type === 'video' ? 'mp4' : 'mp3';
     const localUri = `${FileSystem.documentDirectory}hikmah_media/${task.id}_${Date.now()}.${ext}`;
 
-    // Ensure directory exists
-    const dirInfo = await FileSystem.getInfoAsync(`${FileSystem.documentDirectory}hikmah_media/`);
+    try {
+      // Ensure directory exists
+      const dirInfo = await FileSystem.getInfoAsync(`${FileSystem.documentDirectory}hikmah_media/`);
     if (!dirInfo.exists) {
       await FileSystem.makeDirectoryAsync(`${FileSystem.documentDirectory}hikmah_media/`, {
         intermediates: true,
       });
     }
 
-    try {
       const resumable = FileSystem.createDownloadResumable(task.item.url, localUri, {}, (progress) => {
         if (progress.totalBytesExpectedToWrite > 0) {
           task.progress = progress.totalBytesWritten / progress.totalBytesExpectedToWrite;
@@ -184,6 +202,17 @@ class DownloadQueue {
       const result = await resumable.downloadAsync();
       this.downloadResumables.delete(task.id);
 
+      // Cancellation/pause may race with the native download promise. Never mark a
+      // cancelled task complete or enqueue it for automatic retry.
+      if (this.cancelledTasks.has(task.id) || !this.tasks.has(task.id)) {
+        if (result?.uri && !this.tasks.has(task.id)) {
+          await FileSystem.deleteAsync(result.uri, { idempotent: true }).catch(() => undefined);
+        }
+        this.activeDownloads.delete(task.id);
+        await this.persistQueue();
+        return;
+      }
+
       if (result?.uri) {
         task.status = 'completed';
         task.progress = 1;
@@ -197,6 +226,11 @@ class DownloadQueue {
       }
     } catch (error) {
       this.downloadResumables.delete(task.id);
+      if (this.cancelledTasks.has(task.id) || !this.tasks.has(task.id)) {
+        this.activeDownloads.delete(task.id);
+        await this.persistQueue();
+        return;
+      }
       const message = error instanceof Error ? error.message : 'Download failed';
 
       if (task.retries < MAX_RETRIES) {
@@ -209,7 +243,11 @@ class DownloadQueue {
         await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
       } else {
         task.status = 'failed';
-        task.error = message;
+        task.error = /no space|storage|disk full|quota/i.test(message)
+          ? 'Not enough storage space. Free up space and retry this download.'
+          : /network|fetch|timeout|connection/i.test(message)
+            ? 'Network problem. Check your connection and retry.'
+            : 'Download failed. Check the source URL and try again.';
         console.error(`[DownloadQueue] Failed ${task.id}: ${message}`);
       }
     }

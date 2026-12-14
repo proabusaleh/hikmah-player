@@ -2,18 +2,19 @@
 
 ## Pre-Build Checks
 - [ ] All TypeScript errors resolved (`npx tsc --noEmit`)
+- [ ] `npm ci`, `npm run lint`, and `npm test` pass locally and in GitHub Actions
 - [ ] `npx expo-doctor` config check passes
 - [ ] All `console.*` calls are `__DEV__`-guarded (perf monitor, lifecycle logs)
 - [ ] `EXPO_PUBLIC_ENV` set via `eas.json` production profile
-- [ ] App icon `./assets/images/icon.png` (512×512 PNG, no rounded corners)
+- [ ] App icon `./assets/icons/icon.png` (verify dimensions and safe area)
 - [ ] Adaptive icon foreground + monochrome + `#0F172A` background
-- [ ] Splash `./assets/images/splash-icon.png` configured via `expo-splash-screen` plugin
+- [ ] Splash uses `./assets/icons/icon.png` via `expo-splash-screen` in `app.json`
 - [ ] Notification icon `./assets/images/notification-icon.png` — replace copy with a
       white-on-transparent 24dp silhouette before release (Android tints it)
 
 ## EAS Setup (one time)
 - [ ] `npm install -g eas-cli` + `eas login`
-- [ ] `eas init` (replaces `your-eas-project-id` in `app.json`)
+- [ ] Confirm the EAS project ID in `app.json` belongs to this app (`eas project:info`)
 - [ ] `google-play-service-account.json` in place for `eas submit`
 - [ ] `eas build --platform android --profile development` installs on test device
 - [ ] `eas build --platform android --profile preview` for internal testing
@@ -27,7 +28,7 @@
 - [ ] Feature Graphic (1024×500)
 - [ ] App Category: Music & Audio
 - [ ] Content Rating: IARC questionnaire completed
-- [ ] Privacy Policy URL (required — app reads device media)
+- [ ] Publish the reviewed `PRIVACY_POLICY.md` at a public HTTPS URL and enter that URL in Play Console
 - [ ] Target Audience: 13+
 
 ## Technical Requirements
@@ -52,7 +53,7 @@
 ## Testing
 - [ ] Tested on Android 7.0–8.0 (legacy storage permissions path)
 - [ ] Tested on Android 13+ (granular media permissions path)
-- [ ] Tested on Android 14+ (target; partial photo/video access behavior)
+- [ ] Tested on Android 14+ (partial media access behavior; verify current Android versions)
 - [ ] Tested offline mode (downloads + cached library)
 - [ ] Tested background audio (screen off, 30+ min)
 - [ ] Tested notifications (download complete, playback controls)
@@ -66,4 +67,4 @@
 - [ ] Crash reporting connected (Sentry/Crashlytics hooks are stubbed in `ErrorBoundary` + `errorHandler`)
 - [ ] Performance monitoring enabled (dev `perfMonitor` report → promote to analytics)
 - [ ] User feedback channel set up
-- [ ] Version 1.0.1 roadmap planned
+- [ ] Next release roadmap and changelog prepared
